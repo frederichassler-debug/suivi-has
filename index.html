@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Suivi HAD</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Suivi HAD">
+<meta name="theme-color" content="#54204c">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<style>@font-face{font-family:"Atkinson Hyperlegible";src:url(police-400.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:"Atkinson Hyperlegible";src:url(police-700.woff2) format("woff2");font-weight:700;font-display:swap}</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1018);--card:light-dark(#fff,#261923);--soft:light-dark(#f7edf4,#33212f);--ink:light-dark(#2a1427,#f5eaf2);--mute:light-dark(#705b6c,#bfa9ba);--brand:light-dark(#54204c,#eab4dc);--on:light-dark(#fff,#2a1427);--top:#54204c;--line:light-dark(#e6d6e1,#46303f);--acc:#ffb27a;--warn:light-dark(#9c3412,#ffb08e);--warnbg:light-dark(#fff0e5,#42261a);--ok:light-dark(#1f6b45,#8fdcb2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.05}h2{font-size:20px;line-height:1.2}h3{font-size:16px}
+a{color:var(--brand)}
+input,select,textarea{display:block;width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px;cursor:pointer}
+.p{background:var(--brand);border-color:var(--brand);color:var(--on);font-weight:700}
+.small{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;min-height:100vh;grid-template-rows:auto 1fr}
+.side{background:var(--top);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.side>b{font-size:20px}.side .who{font-size:14px;opacity:.9}
+nav{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{display:grid;justify-items:center;gap:2px;padding:9px 2px;min-height:58px;font-size:13px;text-decoration:none;color:var(--mute)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a.on{color:var(--brand);font-weight:700}
+main{padding:18px 16px calc(100px + env(safe-area-inset-bottom,0px));width:100%;max-width:1100px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.dates{display:flex;gap:6px;align-items:center}.dates .btn{width:44px;padding:0;font-size:20px}.dates input{width:auto}
+.kpi{display:grid;grid-template-columns:repeat(3,auto);background:var(--soft);border-radius:16px;padding:14px;gap:10px;margin-bottom:18px}
+.kpi b{display:block;font-size:clamp(17px,4.7vw,32px);line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.card.done{background:var(--soft)}
+.r{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.card h2 small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:3px}
+.pill{flex:none;font-size:13px;border-radius:99px;padding:3px 10px;background:var(--soft);white-space:nowrap}
+.done .pill{background:var(--card)}
+.pill.ok{color:var(--ok);font-weight:700}.pill.ko{background:var(--warnbg);color:var(--warn);font-weight:700}.pill.now{background:var(--acc);color:#2a1427;font-weight:700}
+.v{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 0 4px;cursor:pointer;min-height:44px}
+.v b{white-space:nowrap;font-variant-numeric:tabular-nums}.v small{grid-column:2/-1;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts .btn{flex:1 1 auto}
+.empty{background:var(--soft);border-radius:20px;padding:clamp(20px,5vw,40px);display:grid;gap:14px;max-width:640px}
+.empty ol{margin:0;padding-left:22px}.empty li{margin:6px 0}
+.note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:15px;margin:0 0 12px}
+section{margin-bottom:28px}section>h2{margin-bottom:10px}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+@media(min-width:860px){
+ .app{grid-template:1fr/220px minmax(0,1fr)}
+ .side{flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:28px 20px;position:sticky;top:0;height:100vh}
+ .side .who{order:3;margin-top:auto}
+ nav{position:static;display:grid;grid-template-columns:1fr;width:100%;background:none;border:0;gap:4px;margin-top:20px}
+ nav a{display:flex;align-items:center;gap:12px;font-size:16px;color:#fff;padding:10px 12px;border-radius:10px;min-height:44px}
+ nav a.on{background:var(--acc);color:#2a1427}
+ main{padding:32px clamp(24px,4vw,56px) 60px}
+}
+</style>
+<div class="app">
+ <header class="side"><b>Suivi HAD</b><nav>
+  <a href="#jour"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M12 11v6M9 14h6"/></svg>Tournée</a>
+  <a href="#patients"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Patients</a>
+  <a href="#releves"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Relevés</a>
+  <a href="#reglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Réglages</a>
+ </nav><span class="who" id="who"></span></header>
+ <main id="main"></main>
+</div>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:100%;height:100%;max-height:100%;margin:0}
+dialog::backdrop{background:#2a142799}
+form{display:flex;flex-direction:column;height:100%;margin:0}
+.dh,.df{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dh{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.df{border:0;border-top:1px solid var(--line);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));flex-wrap:wrap}
+.df .tot{font-size:26px;font-weight:700;white-space:nowrap}
+.db{flex:1;overflow-y:auto;padding:16px;display:grid;gap:16px;align-content:start}
+.fs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
+.fs label,.lb{font-size:14px;color:var(--mute)}.fs :is(input,select),.lb :is(input,textarea){margin-top:4px;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}.chips input{position:absolute;inset:0;opacity:0;min-height:0;height:100%;cursor:pointer}
+.chips span{display:flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:99px}
+.chips :checked+span{background:var(--brand);color:var(--on);border-color:var(--brand)}.chips :focus-visible+span{outline:3px solid var(--acc)}
+.li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}.li span{flex:1}.li b{white-space:nowrap}
+.li button{width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer}
+.res{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.res button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:10px 12px;min-height:44px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer}.res b{white-space:nowrap;color:var(--brand)}
+.plg{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}.plg th{font-size:14px;font-weight:400;text-align:left;white-space:nowrap}.plg th:first-child{width:62px}.auj th{font-weight:700;color:var(--brand)}.plg td{padding:0}
+.cel{width:100%;min-height:52px;display:grid;align-content:center;text-align:left;gap:1px;padding:5px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;overflow:hidden}.cel b{font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.cel span{font-size:13px}
+.jj{gap:4px;flex-wrap:nowrap}.jj label{flex:1}.jj span{padding:0;justify-content:center}
+.tus{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.tu{display:grid;gap:4px;align-content:space-between;text-align:left;font-size:14px;line-height:1.25;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}.tu b{color:var(--brand)}.tu.on{background:var(--brand);color:var(--on);border-color:var(--brand)}.tu.on b{color:inherit}
+.calc{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px}.calc .z{color:var(--mute);text-decoration:line-through}
+.calc div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.calc div b{white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:99;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;margin:0;border:0}
+#toast.on{opacity:1}
+@media(min-width:700px){dialog{width:640px;height:auto;max-height:90vh;margin:auto;border-radius:18px}form{max-height:90vh}}
+</style>
+<dialog id="dlg"><form id="form" novalidate></form></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- Actes et moteur NGAP, repris de Cotation IDEL ---------- */
+const CATS=[['inj','Prises de sang & injections'],['pc','Pansements courants'],['pl','Pansements lourds'],['surv','Médicaments & surveillance'],['diab','Diabète'],['perf','Perfusions'],['cath','Cathéters & chambres'],['uro','Urinaire & gynéco'],['dig','Digestif & respiratoire'],['postop','Post-op & sortie d\'hôpital'],['autre','Peau & divers'],['forf','Bilans & consultations']];
+/* g : groupe de cumul · x : cotable en AMX · bsi : full / half sous forfait · mci : déclenche la MCI */
+const A=[
+{id:'prel',c:'inj',l:'Prise de sang (ponction veineuse)',k:1.5,x:1,g:'prel',bsi:'full',d:'Prélèvement veineux direct. Toujours facturé à taux plein, même avec un autre acte : il échappe à la règle des 50 %.'},
+{id:'prelc',c:'inj',l:'Prélèvement cutané, muqueux, selles ou urines',k:1,d:'Prélèvement aseptique pour analyse (écouvillon, ECBU, coproculture…).'},
+{id:'saign',c:'inj',l:'Saignée',k:5,d:'Saignée thérapeutique sur prescription.'},
+{id:'sc',c:'inj',l:'Injection sous-cutanée',k:1,x:1,bsi:'half',d:'Anticoagulant, vitamine, etc. (l\'insuline a sa propre cotation dans « Diabète »). À 50 % pour un patient au forfait BSI.'},
+{id:'im',c:'inj',l:'Injection intramusculaire',k:1,x:1,bsi:'half',d:'Injection IM. À 50 % pour un patient au forfait BSI.'},
+{id:'id',c:'inj',l:'Injection intradermique',k:1,x:1,bsi:'half',d:'Injection ID. À 50 % pour un patient au forfait BSI.'},
+{id:'ivd',c:'inj',l:'Injection intraveineuse directe isolée',k:2,d:'Une injection IV unique.'},
+{id:'ivds',c:'inj',l:'Injection IV directe en série',k:1.5,d:'Quand les injections IV font partie d\'une série prescrite.'},
+{id:'ivde',c:'inj',l:'Injection IV directe, enfant de moins de 5 ans',k:2,d:'Injection IV chez le jeune enfant.'},
+{id:'allerg',c:'inj',l:'Injection d\'allergène (désensibilisation)',k:3,d:'Selon protocole écrit, avec surveillance et traçabilité.'},
+{id:'implant',c:'inj',l:'Pose d\'implant sous-cutané',k:2.5,d:'Implant SC (ex. traitement hormonal).'},
+{id:'vac',c:'inj',l:'Vaccination (avec prescription ou vaccin sans prescription requise)',k:2.4,x:1,d:'Injection d\'un vaccin prescrit, ou d\'un vaccin que l\'infirmière peut faire sans ordonnance.'},
+{id:'vacsp',c:'inj',l:'Vaccination sans prescription médicale',k:3.05,x:1,d:'Quand l\'infirmière décide et réalise la vaccination dans son champ de compétence.'},
+
+{id:'ppnc',c:'pc',l:'Pansement de plaie non chirurgicale',k:2.02,d:'Ulcère, escarre, plaie chronique ou aiguë non chirurgicale. Remplace l\'ancien « autre pansement AMI 2 » depuis le 21 juin 2026.'},
+{id:'ppcs',c:'pc',l:'Pansement de plaie chirurgicale simple',k:2.02,d:'Cicatrice opératoire simple. Remplace l\'ancien « autre pansement AMI 2 » depuis le 21 juin 2026.'},
+{id:'fils',c:'pc',l:'Ablation de fils ou agrafes (10 ou moins)',k:2,d:'Pansement éventuel compris.'},
+{id:'fils10',c:'pc',l:'Ablation de fils ou agrafes (plus de 10)',k:4,d:'Pansement éventuel compris.'},
+{id:'stomie',c:'pc',l:'Pansement de stomie',k:3,d:'Soin de stomie digestive ou urinaire.'},
+{id:'tracheo',c:'pc',l:'Pansement de trachéotomie',k:3,d:'Aspiration et changement éventuel de canule compris.'},
+{id:'abdo',c:'pc',l:'Pansement après abdominoplastie ou chirurgie mammaire',k:3,d:'Plaies opératoires étendues ou multiples. Chirurgie mammaire des deux côtés : le 2e côté est facturé à 50 %.'},
+{id:'varices',c:'pc',l:'Pansement après chirurgie de varices multiples',k:3,d:'Exérèses ou ligatures multiples. Sur un même membre : 2 actes au plus, le 2e à 50 %.'},
+
+{id:'bilanpl',c:'pl',l:'Bilan initial d\'une plaie (pansement lourd et complexe)',k:11,x:1,nomci:1,bsi:'full',d:'À la première prise en charge d\'une plaie qui demande un pansement lourd. Le bilan doit figurer dans le dossier du patient. Pas de MCI ce jour-là.'},
+{id:'brul',c:'pl',l:'Brûlure étendue (plus de 5 % du corps)',k:4,x:1,mci:1,bsi:'full',d:'Brûlure thermique ou chimique étendue.'},
+{id:'radio',c:'pl',l:'Brûlure après radiothérapie (plus de 2 %)',k:4,x:1,mci:1,bsi:'full',d:'Radiodermite étendue.'},
+{id:'ulc',c:'pl',l:'Ulcère étendu ou greffe (plus de 60 cm²)',k:4,x:1,mci:1,ulc:1,bsi:'full',d:'Cumulable à taux plein avec l\'analgésie topique.'},
+{id:'escarre',c:'pl',l:'Escarre profonde et étendue (muscle ou tendon atteint)',k:4,x:1,mci:1,ulc:1,bsi:'full',d:'Cumulable à taux plein avec l\'analgésie topique.'},
+{id:'ulccomp',c:'pl',l:'Ulcère ou greffe avec bandes de compression',k:5.1,x:1,mci:1,ulc:1,bsi:'full',d:'Pansement complexe avec pose de compression, jusqu\'à cicatrisation.'},
+{id:'amput',c:'pl',l:'Moignon d\'amputation (détersion, épluchage)',k:4,x:1,mci:1,bsi:'full',d:'Pansement d\'amputation nécessitant détersion et régularisation.'},
+{id:'fistule',c:'pl',l:'Fistule digestive',k:4,x:1,mci:1,bsi:'full',d:'Pansement de fistule digestive.'},
+{id:'perte',c:'pl',l:'Perte de substance traumatique ou néoplasique',k:4,x:1,mci:1,bsi:'full',d:'Avec lésions profondes (sous-aponévrotiques, musculaires, tendineuses ou osseuses).'},
+{id:'mechage',c:'pl',l:'Méchage ou irrigation de plaie',k:4,x:1,mci:1,bsi:'full',d:'Plaie nécessitant un méchage ou une irrigation.'},
+{id:'osteo',c:'pl',l:'Plaie avec matériel d\'ostéosynthèse extériorisé',k:4,x:1,mci:1,bsi:'full',d:'Fixateur externe, broches.'},
+{id:'tpn',c:'pl',l:'Thérapie par pression négative (pose console + pansement)',k:4.6,x:1,mci:1,bsi:'full',d:'Pansement par TPN.'},
+{id:'tpns',c:'pl',l:'Pansement supplémentaire de TPN',k:2.1,x:1,mci:1,bsi:'full',d:'Renouvellement du pansement de TPN.'},
+{id:'ana',c:'pl',l:'Analgésie topique avant pansement',k:1.1,x:1,g:'ana',d:'Avant un pansement d\'ulcère ou d\'escarre : cumulable à taux plein avec ce pansement. 8 fois au plus par épisode de cicatrisation, renouvelable une fois.'},
+
+{id:'admed',c:'surv',l:'Administration et surveillance des médicaments',k:1.2,g:'surv',d:'Une seule cotation par passage, quel que soit le nombre de médicaments. Voies orale, oculaire, auriculaire, nasale, cutanée, vaginale ou rectale. Patient incapable de prendre seul son traitement (troubles neuro, psy, cognitifs, sensoriels ou moteurs). Au moins un médicament remboursable, fiche de surveillance, accord préalable au-delà du 1er mois.'},
+{id:'survtt',c:'surv',l:'Surveillance à la mise en route ou au changement d\'un traitement',k:1,g:'surv',d:'15 passages au plus ; au-delà, hors nomenclature.'},
+{id:'acc1',c:'surv',l:'Accompagnement à la prise médicamenteuse — 1re séance',k:5.1,g:'surv',d:'Patient non dépendant, polymédiqué et fragile. 3 séances dans le mois, renouvelable une fois dans les 12 mois.'},
+{id:'acc2',c:'surv',l:'Accompagnement à la prise médicamenteuse — 2e ou 3e séance',k:4.6,g:'surv',d:'Suite de l\'accompagnement (3 séances dans le mois).'},
+
+{id:'insul',c:'diab',l:'Injection d\'insuline sous-cutanée',k:1,x:1,g:'ins',bsi:'half',d:'Cumulable à taux plein avec les autres actes diabète. À 50 % pour un patient au forfait BSI.'},
+{id:'survdiab',c:'diab',l:'Surveillance et adaptation des doses d\'insuline',k:1,x:1,g:'ins',bsi:'half',d:'Glycémie, adaptation des doses selon protocole, par séance. Cumulable à taux plein avec l\'injection.'},
+{id:'diab75',c:'diab',l:'Surveillance hebdomadaire, patient insuliné de plus de 75 ans',k:4,g:'ins',d:'Séance de 30 minutes une fois par semaine.'},
+{id:'pansdiab',c:'diab',l:'Pansement lourd du diabétique (détersion, défibrination)',k:4,x:1,g:'ins',mci:1,bsi:'full',d:'Pansement lourd et complexe chez un patient insulino-traité. Cumulable à taux plein avec l\'insuline.'},
+{id:'anadiab',c:'diab',l:'Analgésie topique avant pansement du diabétique',k:1.1,x:1,g:'ins',d:'Cumulable à taux plein avec les actes diabète.'},
+
+{id:'pc1',c:'perf',l:'Perfusion courte (1 h ou moins) sous surveillance continue',k:9,x:1,g:'perf',bsi:'full',d:'L\'infirmière reste auprès du patient pendant toute la perfusion.'},
+{id:'psup',c:'perf',l:'Supplément par heure au-delà de la 1re heure',k:6,x:1,g:'perf',bsi:'full',d:'5 heures au plus.'},
+{id:'pl1',c:'perf',l:'Perfusion de plus d\'1 h avec surveillance organisée',k:14,x:1,g:'perf',bsi:'full',d:'Forfait pour la pose quand la perfusion dure plus d\'une heure.'},
+{id:'pret',c:'perf',l:'Retrait du dispositif de perfusion',k:5,x:1,g:'perf',bsi:'full',d:'Pansement compris. Pas avec le forfait de surveillance continue.'},
+{id:'porg',c:'perf',l:'Organisation de la surveillance du jour',k:4,x:1,g:'perf',bsi:'full',d:'Une fois par jour, pas le jour de la pose ni du retrait.'},
+{id:'pfl',c:'perf',l:'Changement de flacon, branchement en Y, contrôle du débit',k:4.1,x:1,g:'perf',bsi:'full',d:'Hors surveillance continue.'},
+{id:'kc1',c:'perf',l:'Immunodéprimé / cancéro : perfusion courte sous surveillance continue',k:10,x:1,g:'perf',bsi:'full',d:'Patient immunodéprimé ou cancéreux.'},
+{id:'ksup',c:'perf',l:'Immunodéprimé / cancéro : supplément horaire',k:6,x:1,g:'perf',bsi:'full',d:'5 heures au plus.'},
+{id:'kl1',c:'perf',l:'Immunodéprimé / cancéro : perfusion de plus d\'1 h',k:15,x:1,g:'perf',bsi:'full',d:'Avec surveillance organisée.'},
+{id:'kret',c:'perf',l:'Immunodéprimé / cancéro : retrait du dispositif',k:5,x:1,g:'perf',bsi:'full',d:'Retrait de la perfusion.'},
+{id:'korg',c:'perf',l:'Immunodéprimé / cancéro : organisation de la surveillance',k:4,x:1,g:'perf',bsi:'full',d:'Une fois par jour.'},
+{id:'kfl',c:'perf',l:'Immunodéprimé / cancéro : changement de flacon',k:4.1,x:1,g:'perf',bsi:'full',d:'Branchement en Y, contrôle du débit.'},
+{id:'muco',c:'perf',l:'Mucoviscidose : perfusion d\'antibiotiques',k:15,x:1,g:'perf',bsi:'full',d:'Par séance, sous surveillance continue, avec fiche de surveillance détaillée.'},
+{id:'kim',c:'perf',l:'Immunodéprimé / cancéro : injection IM ou SC',k:1.5,x:1,d:'Injection chez un patient immunodéprimé ou cancéreux.'},
+{id:'kiv',c:'perf',l:'Immunodéprimé / cancéro : injection IV',k:2.5,d:'Injection IV chez un patient immunodéprimé ou cancéreux.'},
+{id:'chimio',c:'perf',l:'Injection IV de chimiothérapie',k:7,d:'Produit anticancéreux en IV.'},
+{id:'aeroK',c:'perf',l:'Aérosol prophylactique (immunodéprimé)',k:5,d:'Aérosol à visée préventive.'},
+
+{id:'cath',c:'cath',l:'Entretien de cathéter (PICC, chambre implantable, cathéter extériorisé)',k:4,d:'Séance d\'entretien hors perfusion.'},
+{id:'cperi',c:'cath',l:'Entretien de cathéter péritonéal',k:4,d:'Séance d\'entretien.'},
+{id:'ivch',c:'cath',l:'Injection IV par chambre implantable',k:4,d:'Héparinisation et pansement compris.'},
+{id:'ivcc',c:'cath',l:'Injection IV par cathéter central',k:3,d:'Héparinisation et pansement compris.'},
+{id:'prelcc',c:'cath',l:'Prise de sang sur cathéter central ou chambre',k:1,d:'Prélèvement sanguin sur voie centrale.'},
+{id:'analg',c:'cath',l:'Injection d\'analgésique par cathéter (péridural, intrathécal)',k:5,d:'Sauf la première injection. Demande d\'accord préalable.'},
+
+{id:'sondf',c:'uro',l:'Sondage urinaire — femme',k:3,d:'Sondage évacuateur.'},
+{id:'sondh',c:'uro',l:'Sondage urinaire — homme',k:4,d:'Sondage évacuateur.'},
+{id:'chsf',c:'uro',l:'Changement de sonde à demeure — femme',k:3,d:'Remplacement de la sonde.'},
+{id:'chsh',c:'uro',l:'Changement de sonde à demeure — homme',k:4,d:'Remplacement de la sonde.'},
+{id:'autos',c:'uro',l:'Éducation à l\'autosondage',k:3.5,d:'Sondage compris, 10 séances au plus. Pas avec un sondage ou un changement de sonde.'},
+{id:'reeduc',c:'uro',l:'Rééducation d\'une vessie neurologique',k:4.5,d:'Sondage compris. Pas avec un sondage ou un changement de sonde.'},
+{id:'instil',c:'uro',l:'Instillation ou lavage vésical (sonde en place)',k:1.25,d:'Sur sonde déjà en place.'},
+{id:'etui',c:'uro',l:'Pose isolée d\'un étui pénien',k:1,d:'Une fois par 24 h.'},
+{id:'retsond',c:'uro',l:'Retrait de sonde urinaire',k:2,d:'Ablation de la sonde.'},
+{id:'injvag',c:'uro',l:'Injection vaginale',k:1.25,d:'Soin gynécologique.'},
+{id:'curie',c:'uro',l:'Soins gynécologiques après curiethérapie',k:1.5,d:'Soins locaux.'},
+
+{id:'sng',c:'dig',l:'Pose de sonde gastrique',k:3,d:'Sonde naso-gastrique.'},
+{id:'enter',c:'dig',l:'Alimentation entérale (par séance)',k:3,d:'Gavage, gravité ou pompe.'},
+{id:'jejun',c:'dig',l:'Alimentation entérale par jéjunostomie',k:4,d:'Avec sonde de stomie.'},
+{id:'lav',c:'dig',l:'Lavement évacuateur ou médicamenteux',k:3,d:'Lavement.'},
+{id:'fecal',c:'dig',l:'Extraction de fécalome',k:3,d:'Extraction manuelle des selles.'},
+{id:'bouche',c:'dig',l:'Soins de bouche médicamenteux après radiothérapie',k:1.25,d:'Juste après une radiothérapie.'},
+{id:'irrig',c:'dig',l:'Irrigation colique (stomie définitive)',k:4,d:'20 séances au plus.'},
+{id:'dp',c:'dig',l:'Dialyse péritonéale (par séance)',k:4,d:'4 séances par jour au plus.'},
+{id:'cycl',c:'dig',l:'Branchement ou débranchement du cycleur',k:4,d:'Dialyse péritonéale automatisée.'},
+{id:'cyclsurv',c:'dig',l:'Surveillance du cycleur (par 12 h)',k:4,d:'Dialyse péritonéale automatisée.'},
+{id:'aero',c:'dig',l:'Séance d\'aérosol',k:1.5,d:'Aérosol médicamenteux.'},
+{id:'sinus',c:'dig',l:'Lavage des sinus',k:2,d:'Lavage sinusien.'},
+
+{id:'postop',c:'postop',l:'Suivi post-opératoire (ambulatoire ou RAAC)',k:3.9,g:'postop',d:'3 séances au plus. Le retrait de sonde ou de drain se cumule à taux plein avec une séance.'},
+{id:'perin',c:'postop',l:'Cathéter périnerveux : surveillance ou retrait',k:4.2,g:'postop',d:'1 par jour avec un aidant, 2 sans ; 3 jours consécutifs au plus. Pas avec le suivi post-opératoire.'},
+{id:'poson',c:'postop',l:'Retrait de sonde urinaire (post-op)',k:2,g:'porm',d:'Cumulable à taux plein avec une séance de suivi post-opératoire.'},
+{id:'redon',c:'postop',l:'Surveillance ou retrait de drain (Redon)',k:2.8,g:'porm',d:'2 au plus. Cumulable à taux plein avec une séance de suivi post-opératoire.'},
+{id:'icbpco',c:'postop',l:'Suivi à domicile après insuffisance cardiaque ou BPCO',k:5.8,x:1,bsi:'full',nomaj:1,d:'Après hospitalisation pour décompensation cardiaque ou exacerbation de BPCO. Hebdomadaire, 1re visite dans les 7 jours, 15 séances au plus. Formation spécifique requise. Pas de majoration de nuit ni de dimanche.'},
+
+{id:'spray',c:'autre',l:'Pulvérisation de produit médicamenteux',k:1.25,d:'Soin cutané.'},
+{id:'tub',c:'autre',l:'Test tuberculinique',k:.5,d:'Injection du test.'},
+{id:'tubl',c:'autre',l:'Lecture du test tuberculinique',k:1,d:'Avec transmission au prescripteur.'},
+{id:'tele',c:'autre',l:'Télésurveillance d\'une plaie (vidéo)',k:1.6,d:'4 par mois au plus, après un pansement en présentiel.'},
+
+{id:'bsii',c:'forf',l:'BSI initial',eur:25,code:'DI 2,5',d:'Bilan de soins infirmiers à la première prise en charge d\'un patient dépendant.'},
+{id:'bsir',c:'forf',l:'BSI de renouvellement (12 mois)',eur:12,code:'DI 1,2',d:'Renouvellement annuel du bilan.'},
+{id:'bsim',c:'forf',l:'BSI intermédiaire',eur:12,code:'DI 1,2',d:'Si l\'état du patient change, 2 fois au plus sur 12 mois.'},
+{id:'cia',c:'forf',l:'Consultation diabétique nouvellement insuliné (CIA)',eur:20,code:'CIA',from:'2026-11-06',solo:1,d:'Diabète de type 2 sous insuline depuis moins de 6 mois, 4 au plus. Ne se cumule avec aucun autre acte (seulement les frais de déplacement), pas sous forfait BSI.'}
+];
+const BSI={BSA:13,BSB:18.2,BSC:28.7};
+
+/* ---------- MOTEUR DE COTATION ---------- */
+const r2=n=>Math.round(n*100+1e-9)/100;
+const fk=k=>String(k).replace('.',',');
+const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+function lettre(ds,dom){const t=ds||iso(new Date());if(t<'2026-11-06')return dom?3.30:3.15;if(t<'2027-11-01')return dom?3.51:3.35;return dom?3.62:3.45}
+function paques(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+function ferie(ds){if(!ds)return false;if(['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'].includes(ds.slice(5)))return true;const p=paques(+ds.slice(0,4));return [1,39,50].some(n=>{const t=new Date(p);t.setDate(t.getDate()+n);return iso(t)===ds})}
+function dimanche(ds){if(!ds)return false;const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d).getDay()===0}
+function heure(ts){if(!ts)return null;const [h,m]=ts.split(':').map(Number);return h+m/60}
+
+function compute(p,dom,cfg){
+  const v=cfg.ami??lettre(p.date,dom),out=[],warn=[];
+  const add=(code,label,amount,note,z,act)=>out.push({code,label,amount:r2(amount),note,z:!!z,act:!!act});
+  const items=p.actes.map(id=>cfg.liste.find(a=>a.id===id)).filter(Boolean);
+  const acts=items.filter(a=>a.eur==null),fx=items.filter(a=>a.eur!=null);
+  const drop=new Set(),rated=[];
+  const surv=acts.filter(a=>a.g==='surv');
+  if(surv.length>1){[...surv].sort((a,b)=>b.k-a.k).slice(1).forEach(a=>drop.add(a));warn.push('Les actes d\'administration ou de surveillance des médicaments ne se cumulent pas dans un même passage : seul le plus élevé est retenu.')}
+  if(acts.filter(a=>a.g==='postop').length>1)warn.push('Suivi post-opératoire et cathéter périnerveux ne se cumulent pas entre eux.');
+  if(p.bsi){
+    acts.forEach(a=>{
+      if(drop.has(a))rated.push({a,rate:0,why:'non cumulable'});
+      else if(a.bsi==='full')rated.push({a,rate:1,why:'taux plein, en plus du forfait BSI'});
+      else if(a.bsi==='half')rated.push({a,rate:.5,why:'50 % pour un patient au forfait BSI'});
+      else rated.push({a,rate:0,why:'compris dans le forfait BSI'});
+    });
+  }else{
+    drop.forEach(a=>rated.push({a,rate:0,why:'non cumulable avec l\'autre acte de surveillance'}));
+    const live=acts.filter(a=>!drop.has(a));
+    live.filter(a=>a.g==='prel').forEach(a=>rated.push({a,rate:1,why:a.perso?'taux plein selon la grille HAD':'toujours à taux plein (exception à la règle des 50 %)'}));
+    let rest=live.filter(a=>a.g!=='prel');const units=[];
+    const take=(pred,why)=>{const m=rest.filter(pred);if(m.length>1){units.push({m,why});rest=rest.filter(a=>!m.includes(a))}};
+    take(a=>a.g==='perf','les étapes de perfusion se cumulent à taux plein');
+    take(a=>a.g==='ins','actes du diabétique cumulables à taux plein');
+    if(rest.some(a=>a.g==='ana')&&rest.some(a=>a.ulc))take(a=>a.g==='ana'||a.ulc,'analgésie + pansement d\'ulcère ou d\'escarre à taux plein');
+    if(rest.some(a=>a.g==='postop')&&rest.some(a=>a.g==='porm')){const s=rest.filter(a=>a.g==='postop').sort((a,b)=>b.k-a.k)[0];take(a=>a===s||a.g==='porm','retrait + séance post-op sans décote')}
+    rest.forEach(a=>units.push({m:[a]}));
+    units.forEach(u=>u.k=u.m.reduce((s,a)=>s+a.k,0));
+    units.sort((a,b)=>b.k-a.k);
+    units.forEach((u,i)=>{const rate=i===0?1:i===1?.5:0;const base=rate===1?'1er acte : 100 %':rate===.5?'2e acte : 50 % (règle des actes multiples)':'3e acte ou plus : non facturé';u.m.forEach(a=>rated.push({a,rate,why:base+(u.why?' — '+u.why:'')}))});
+  }
+  rated.forEach(({a,rate,why})=>{const L=(p.bsi&&a.x)?'AMX':'AMI';add(L+' '+fk(rate===.5?r2(a.k/2):a.k),a.l,a.k*rate*v,why+(rate===.5?' (coefficient '+fk(a.k)+' ÷ 2)':''),rate===0,1)});
+  fx.forEach(a=>{
+    if(a.from&&p.date&&p.date<a.from)warn.push(a.l+' : facturable seulement à partir du '+a.from.split('-').reverse().join('/')+'.');
+    if(a.solo&&(acts.length||fx.length>1))warn.push('La consultation CIA ne se cumule avec aucun autre acte (seulement les frais de déplacement).');
+    if(a.solo&&p.bsi)warn.push('La consultation CIA ne se facture pas pour un patient au forfait BSI.');
+    add(a.code,a.l,a.eur,'montant fixe');
+  });
+  if(p.bsi&&p.bsiDay)add(p.bsi,'Forfait journalier BSI',BSI[p.bsi],'une fois par jour et par patient');
+  const nomci=acts.some(a=>a.nomci),wantMci=p.pal||acts.some(a=>a.mci);
+  let mci=false;
+  if(wantMci&&!p.dom)warn.push('La MCI est réservée aux passages au domicile du patient.');
+  else if(wantMci&&nomci)warn.push('Pas de MCI le jour du bilan initial de plaie (AMI 11).');
+  else if(wantMci){mci=true;add('MCI','Majoration de coordination infirmière',5,p.pal?'patient en soins palliatifs':'pansement lourd et complexe')}
+  if(!p.bsi&&!mci&&acts.length===1&&!fx.length&&acts[0].k<=1.5&&!acts[0].perso)add('MAU','Majoration d\'acte unique',1.35,'un seul acte, de coefficient 1,5 ou moins');
+  if(p.kid)add('MIE','Majoration enfant de moins de 7 ans',3.15,'');
+  const nomaj=acts.some(a=>a.nomaj);let nuitOk=false;
+  if(p.nuit){
+    const h=heure(p.time);
+    if(nomaj)warn.push('Pas de majoration de nuit pour le suivi insuffisance cardiaque / BPCO.');
+    else if(h===null)warn.push('Indiquez l\'heure du passage pour la majoration de nuit.');
+    else if(h>=23||h<5){nuitOk=true;add('MN','Majoration de nuit (23 h – 5 h)',18.3,'prescrite')}
+    else if(h>=20||h<8){nuitOk=true;add('MN','Majoration de nuit (20 h – 23 h / 5 h – 8 h)',9.15,'prescrite')}
+    else warn.push('L\'heure indiquée n\'est pas dans la plage de nuit (20 h – 8 h).');
+  }
+  if(p.dim){
+    if(nuitOk)warn.push('Nuit et dimanche/férié ne se cumulent pas : seule la majoration de nuit est retenue.');
+    else if(nomaj)warn.push('Pas de majoration de dimanche pour le suivi insuffisance cardiaque / BPCO.');
+    else add('F','Majoration dimanche ou jour férié',8.5,'prescrite');
+  }
+  if(p.dom&&p.ifd!==false)add(p.bsi?'IFI':'IFD',p.bsi?'Déplacement (patient au forfait)':'Indemnité forfaitaire de déplacement',cfg.ifd??2.75,'');
+  const km=parseFloat(String(p.km||'').replace(',','.'))||0;
+  if(km>0&&p.ifd!==false){
+    if(!p.dom)warn.push('Les IK ne s\'appliquent qu\'aux soins à domicile.');
+    else{const Z={P:[.35,4,'plaine'],M:[.5,2,'montagne'],S:[dom?3.66:3.4,2,'à pied/ski']}[p.zone||'P'];const b=Math.max(0,r2(2*km-Z[1]));
+      if(b>0)add('IK '+fk(b),'Indemnités kilométriques ('+Z[2]+')',b*Z[0],fk(km)+' km × 2 − '+Z[1]+' km d\'abattement = '+fk(b)+' km × '+fk(Z[0])+' €');
+      else warn.push('Distance trop courte pour des IK (abattement de '+Z[1]+' km aller-retour).');}
+  }
+  const billed=out.filter(o=>!o.z);
+  const ord=[...billed.filter(o=>o.act).sort((a,b)=>b.amount-a.amount),...billed.filter(o=>!o.act)];
+  return {v,lines:[...ord,...out.filter(o=>o.z)],warn,total:r2(billed.reduce((s,o)=>s+o.amount,0)),cot:ord.map(o=>o.code).join(' + ')};
+}
+
+
+/* ---------- Données : tout reste dans ce navigateur ---------- */
+/* À changer à chaque mise à jour : date et heure, puis une phrase pour Catherine */
+const VERSION=['29/12/2026, 20 h 45','Première version installée sur le Mac.'];
+const KEY='suivi-had-v1',EDK='suivi-had-saisie';
+const COLS=['nurses','hads','patients','visits','bills','slots'];
+let S={me:'',om:false,saved:0,nurses:[],hads:[],patients:[],visits:[],bills:[],slots:[]},ed=null,memOnly=false;
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{});ed=JSON.parse(localStorage.getItem(EDK))}catch(e){}
+const save=()=>{planifier();try{localStorage.setItem(KEY,JSON.stringify(S));memOnly=false}catch(e){memOnly=true}};
+/* Appli Mac installée : chaque modification est écrite dans un fichier, sans rien demander */
+let mac=null,auto='',autoErr='',ecrT=0,ecrBusy=false,ecrEncore=false,inst=null;
+const DOS='~/Suivi HAD',FIC=DOS+'/suivi-had.json';
+function planifier(){if(auto!=='ok')return;clearTimeout(ecrT);ecrT=setTimeout(()=>ecrire(),700)}
+async function ecrire(vide){if(auto!=='ok')return;if(ecrBusy){ecrEncore=true;return}if(!vide&&!COLS.some(c=>S[c].some(x=>!x.ex)))return;ecrBusy=true;
+  try{const p=paquet(),jr=DOS+'/jour-'+today().slice(8)+'.json';await mac.fs.mkdir(DOS,{recursive:true});if(mac.direct)await mac.fs.writeFile(FIC,p);else{await mac.fs.writeFile(FIC+'.tmp',p,'utf8');await mac.fs.rename(FIC+'.tmp',FIC)}if(!vide)await mac.fs.writeFile(jr,p,'utf8');S.saved=Date.now();autoErr='';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  catch(e){autoErr=String(e.message||e)}
+  ecrBusy=false;if(ecrEncore){ecrEncore=false;planifier()}if(!$('#dlg').open&&location.hash==='#reglages'||autoErr&&!$('#dlg').open)render()}
+async function demarrerAuto(tout){auto='ok';
+  if(tout||!COLS.some(c=>S[c].some(x=>!x.ex)))try{if(await mac.fs.exists(FIC)){const n=fusion(await mac.fs.readFile(FIC,'utf8'));if(n)toast('Données retrouvées dans la sauvegarde')}}catch(e){autoErr='La sauvegarde existante est illisible : '+(e?.message||'');auto='bloque';render();return}
+  await ecrire();if(!$('#dlg').open)render()}
+function icone(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#54204c';g.beginPath();g.roundRect(12,12,232,232,52);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(128,56);g.lineTo(206,118);g.lineTo(190,118);g.lineTo(190,196);g.lineTo(66,196);g.lineTo(66,118);g.lineTo(50,118);g.closePath();g.fill();g.fillStyle='#f08a45';g.fillRect(117,114,22,62);g.fillRect(97,134,62,22);return c.toDataURL('image/png')}
+/* Version Chrome (hors Claude) : dossier choisi une fois, retenu par le navigateur */
+const coffre=(mode,f)=>new Promise((ok,no)=>{const q=indexedDB.open('suivi-had',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=()=>no(q.error);q.onsuccess=()=>{const x=q.result.transaction('k',mode),z=f(x.objectStore('k'));x.oncomplete=()=>{ok(z.result);q.result.close()};x.onerror=()=>no(x.error)}});
+const nomF=p=>p.split('/').pop();
+const surDossier=h=>({direct:true,h,fs:{mkdir:async()=>{},exists:async p=>{try{await h.getFileHandle(nomF(p));return true}catch(e){if(e.name==='NotFoundError')return false;throw e}},readFile:async p=>(await(await h.getFileHandle(nomF(p))).getFile()).text(),writeFile:async(p,d)=>{const w=await(await h.getFileHandle(nomF(p),{create:true})).createWritable();await w.write(d);await w.close()}}});
+async function initWeb(){if(!window.showDirectoryPicker){auto='sans';return render()}
+  const h=await coffre('readonly',s=>s.get('dossier')).catch(()=>null);if(!h){auto='choisir';return render()}
+  mac=surDossier(h);if(await h.queryPermission({mode:'readwrite'})==='granted')return demarrerAuto();auto='prompt';render()}
+async function initMac(){if(!window.claude)return initWeb();const d=await window.claude?.use?.('desktop').catch(()=>null);if(!d)return;
+  if(!d.fs){inst=d.install;auto='install-'+await d.install.state().catch(()=>'unavailable');render();return}
+  mac=d;d.app.dock.setIcon(icone()).catch(()=>{});
+  for(let i=0;i<6;i++){const s=await d.permissions.state('full-access').catch(()=>'unavailable');if(s==='granted')return demarrerAuto();auto=s;if(s!=='unavailable')break;await new Promise(x=>setTimeout(x,2500))}
+  if(!$('#dlg').open)render()}
+const alerteAuto=()=>auto==='choisir'?'<div class="note"><b>Choisissez où sauvegarder.</b> Créez un dossier « Suivi HAD » dans votre dossier personnel, sélectionnez-le, puis autorisez Chrome à y écrire. Ensuite, tout est automatique.<br><button class="btn p" style="margin-top:8px" data-do="choisir">Choisir le dossier</button></div>':auto==='prompt'&&!window.claude?'<div class="note"><b>Chrome demande à nouveau l\'accès au dossier de sauvegarde.</b> Choisissez « Autoriser à chaque visite ».<br><button class="btn p" style="margin-top:8px" data-do="activer">Autoriser</button></div>':auto==='prompt'?'<div class="note"><b>Sauvegarde automatique à activer.</b> Le Mac va demander votre accord : choisissez « Autoriser ».<br><button class="btn p" style="margin-top:8px" data-do="activer">Activer</button></div>':autoErr?`<p class="note">La sauvegarde automatique a échoué : ${esc(autoErr)}. Faites une sauvegarde à la main dans Réglages.</p>`:'';
+const keep=()=>{try{localStorage.setItem(EDK,JSON.stringify(ed))}catch(e){}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const live=c=>S[c].filter(x=>!x.del);
+const get=(c,id)=>S[c].find(x=>x.id===id);
+const put=(c,o)=>{o.u=Date.now();o.id=o.id||uid();const i=S[c].findIndex(x=>x.id===o.id);i<0?S[c].push(o):S[c][i]=o;save();return o};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=x=>{const n=parseFloat(String(x??'').replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:null};
+const euro=n=>eur(Number(n)||0);
+const today=()=>iso(new Date());
+const D=ds=>{const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d)};
+const fr=ds=>ds?ds.split('-').reverse().join('/'):'';
+const plus=(ds,n)=>{const t=D(ds);t.setDate(t.getDate()+n);return iso(t)};
+const moisFr=m=>D(m+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const JOURS=['L','M','M','J','V','S','D'];
+const toast=m=>{const t=$('#toast');t.textContent=m;($('#dlg').open?$('#dlg'):document.body).append(t);t.classList.add('on');clearTimeout(t.h);t.h=setTimeout(()=>t.classList.remove('on'),2200)};
+
+/* ---------- Tarifs : NGAP + actes propres à chaque HAD ---------- */
+/* Grille relevée sur les factures de novembre 2026 de la HAD de la Dracénie : tout à taux plein, quantités, ni MCI ni MAU */
+const AIS=2.65;
+const DRAC=[['adm','Administration du traitement gastrostomie / SNO',1],['alim','Alimentation entérale par sonde / GPE / GPR',3],['arret','Arrêt perfusion avec rinçage voie centrale ou périphérique',2],['aspi','Aspiration trachéale',2.25],['flacon','Changement de flacon ou branchement en Y sur dispositif en place',4.1],['dextro','Dextro + insuline',2],['perfk','Forfait perf de plus de 1 h patient cancéreux',15],['perfc','Forfait pour séance de perf courte sous surveillance continue',10],['sc','Injection sous cutanée',1.5],['ivc','Injections sur voie centrale',3],['pcath','Pansement de cathéters veineux central (picline ou ktc)',3],['pstom','Pansement de stomie',3],['pcomp','Pansement complexe et/ou multiples (à préciser)',4],['psimp','Pansement simple',2],['bandes','Pose de bandes de contention',1],['prel','Prélèvement par ponction veineuse',1.5],['prepa','Préparation des médicaments',1],['aero',"Séance d'aérosols",1.5],['clin','Surveillance clinique SP',2.5],['const','Surveillance des constantes',1],['toil','Toilette complète',3,'ais']].map(([id,l,val,type])=>({id:'d-'+id,l,type:type||'ami',val}));
+const NG=A.filter(a=>a.c!=='forf');
+/* h.tarifs : changements datés [{du, q, val}] où q = ami | ais | ifd | dim | id d'acte. Un passage garde le tarif de sa date. */
+const tarif=(h,ds)=>{const o={ami:num(h?.ami),ifd:num(h?.ifd)??2.75,ais:AIS,dim:8.5};[...(h?.tarifs||[])].sort((a,b)=>a.du.localeCompare(b.du)).forEach(x=>{if(x.du<=ds)o[x.q]=Number(x.val)||0});return o};
+const perso=(h,ds=today())=>{const T=tarif(h,ds);return (h?.actes||[]).map(a=>{const v=T[a.id]??(Number(a.val)||0),b={id:a.id,l:a.l,perso:1,d:''};return a.type==='ami'?{...b,k:v,g:a.plein?'prel':undefined}:a.type==='ais'?{...b,eur:r2(v*T.ais),code:'AIS '+fk(v),k0:v}:{...b,eur:a.type==='hc'?0:v,code:a.type==='hc'?'HC':'Forfait'}})};
+const liste=(h,ds)=>{const T=tarif(h,ds??today());return [...perso(h,ds),...NG.map(a=>({...a,k:T[a.id]??a.k,l:a.l+(h?.mode==='grille'?' — NGAP, à vérifier':'')}))]};
+const codeOf=a=>a.eur!=null?(a.code==='HC'||a.code.startsWith('AIS')?a.code:euro(a.eur)):'AMI '+fk(a.k);
+function grille(p,h){
+  const T=tarif(h,p.date),v=T.ami??lettre(p.date,S.om),L=liste(h,p.date),lines=[],warn=[],add=(code,label,amount)=>lines.push({code,label,amount:r2(amount)});
+  [...new Set(p.actes)].forEach(id=>{const a=L.find(x=>x.id===id);if(!a)return;const q=p.actes.filter(x=>x===id).length;add((a.eur!=null?a.code:'AMI '+fk(a.k))+(q>1?' ×'+q:''),a.l,q*(a.eur!=null?a.eur:r2(a.k*v)))});
+  if(p.dim)add('DIM','Majoration dimanche ou jour férié',T.dim);
+  if(p.nuit){const t=heure(p.time);if(t!==null&&(t>=20||t<8)){add('MN','Majoration de nuit',t>=23||t<5?18.3:9.15);warn.push("Majoration de nuit au tarif NGAP : à vérifier avec l'HAD.")}else warn.push("L'heure indiquée n'est pas dans la plage de nuit (20 h – 8 h).")}
+  if(p.ifd!==false)add('IFD','Indemnité forfaitaire de déplacement',T.ifd);
+  if(num(p.km)>0)warn.push("Les kilomètres ne sont pas comptés : le relevé de l'HAD n'en montre pas.");
+  return {lines,warn,total:r2(lines.reduce((s,o)=>s+o.amount,0)),cot:lines.map(o=>o.code).join(' + ')}
+}
+const calc=(p,h)=>h?.mode==='grille'?grille(p,h):compute(p,S.om,{ami:tarif(h,p.date).ami,ifd:tarif(h,p.date).ifd,liste:liste(h,p.date)});
+
+/* ---------- Plan de soins ----------
+   patient.plans = versions datées [{du, l:[{a:acte, q, m, a2, s, f:1|2|3, j:[jours], anc}]}] ; la dernière version commencée s'applique.
+   slots = ce qui est propre à un jour et un créneau : infirmière prévue, soins ajoutés (plus) ou retirés (moins), passage annulé. */
+const CR=[['m','Matin'],['a','Après-midi'],['s','Soir']],KS=CR.map(x=>x[0]),CRN=Object.fromEntries(CR);
+const JL=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],js=ds=>(D(ds).getDay()+6)%7;
+const ecart=(a,b)=>Math.round((D(b)-D(a))/864e5);
+const plansDe=p=>p.plans?.length?p.plans:p.actes?.length?[{du:p.debut,l:[...new Set(p.actes)].map(a=>({a,q:p.actes.filter(x=>x===a).length,m:true,a2:p.nb>=3,s:p.nb>=2,f:1,j:p.jours?.length?p.jours:[0,1,2,3,4,5,6],anc:p.debut}))}]:[];
+const versionAu=(p,ds)=>{const v=[...plansDe(p)].sort((a,b)=>a.du.localeCompare(b.du));return v.filter(x=>x.du<=ds).pop()||v[0]};
+const enCharge=(p,ds)=>p.debut<=ds&&(!p.fin||p.fin>=ds);
+const slotDe=(pat,ds,k)=>S.slots.find(x=>x.id===pat+'|'+ds+'|'+k&&!x.del);
+const duPlan=(p,ds,k)=>!enCharge(p,ds)?[]:(versionAu(p,ds)?.l||[]).filter(l=>l[k==='a'?'a2':k]&&(l.f>1?ecart(l.anc||p.debut,ds)>=0&&ecart(l.anc||p.debut,ds)%l.f===0:l.j.includes(js(ds)))).flatMap(l=>Array(Math.max(1,Math.min(20,Number(l.q)||1))).fill(l.a));
+function attendu(p,ds,k){const x=slotDe(p.id,ds,k),base=duPlan(p,ds,k);return {x,base,by:x?.by||'',annule:!!x?.annule,actes:x?.annule||!enCharge(p,ds)?[]:[...base.filter(a=>!x?.moins.includes(a)),...(x?.plus||[])]}}
+const putSlot=(pat,date,k,ch)=>put('slots',{...(slotDe(pat,date,k)||{id:pat+'|'+date+'|'+k,pat,date,k,by:'',plus:[],moins:[],annule:false,note:'',ex:get('patients',pat)?.ex}),...ch});
+const creneaux=p=>CR.filter(([k])=>k!=='a'||plansDe(p).some(v=>v.l.some(l=>l.a2))||live('slots').some(x=>x.pat===p.id&&x.k==='a'&&(x.plus.length||x.by)));
+/* Range les passages notés dans les créneaux prévus */
+function faits(p,ds){const ks=CR.filter(([k])=>attendu(p,ds,k).actes.length).map(x=>x[0]),o={},reste=[];
+  live('visits').filter(v=>v.pat===p.id&&v.date===ds).sort((a,b)=>(a.p.sl?0:1)-(b.p.sl?0:1)||a.time.localeCompare(b.time)).forEach(v=>{const h=heure(v.time);let k=v.p.sl||(h===null?'':h<13?'m':h<16.5&&ks.includes('a')?'a':'s');if(!v.p.sl&&(!ks.includes(k)||o[k]))k=ks.find(x=>!o[x]);if(k&&ks.includes(k)&&!o[k])o[k]=v;else reste.push(v)});return {ks,o,reste}}
+const TONS=['light-dark(#f3d9ec,#5d2c53)','light-dark(#ffe0c7,#65391a)','light-dark(#d5e6fb,#24405f)','light-dark(#d9f0dc,#25502f)','light-dark(#fff0b8,#574a12)','light-dark(#e2dcfa,#41356b)'];
+const ton=id=>TONS[live('nurses').map(n=>n.id).sort().indexOf(id)%TONS.length]||'transparent';
+const nomIde=id=>get('nurses',id)&&!get('nurses',id).del?get('nurses',id).nom:'';
+const badge=id=>nomIde(id)?`<span class="pill" style="background:${ton(id)};color:var(--ink)">${esc(nomIde(id))}</span>`:'<span class="pill ko">Non attribué</span>';
+const nomsActes=(ids,h,ds)=>{const L=liste(h,ds);return [...new Set(ids)].map(i=>{const q=ids.filter(x=>x===i).length;return esc(L.find(a=>a.id===i)?.l||'Soin supprimé')+(q>1?' ×'+q:'')})};
+const quand=l=>[l.m&&'matin',l.a2&&'après-midi',l.s&&'soir'].filter(Boolean).join(' et ')+', '+(l.f>1?'tous les '+l.f+' jours dès le '+fr(l.anc):l.j.length===7?'tous les jours':[...l.j].sort().map(i=>JL[i]).join(', '));
+let pinceau='',lundi='';
+
+/* ---------- Relevés ---------- */
+const hadOf=v=>get('patients',v.pat)?.had;
+const visitsOf=(m,had,by)=>live('visits').filter(v=>v.date.slice(0,7)===m&&hadOf(v)===had&&v.by===by).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+const somme=l=>r2(l.reduce((s,v)=>s+(Number(v.total)||0),0));
+function releves(){
+  const M={};
+  live('visits').forEach(v=>{const had=hadOf(v);if(had){const k=[v.date.slice(0,7),had,v.by].join('|');M[k]=1}});
+  live('bills').forEach(b=>M[[b.mois,b.had,b.by].join('|')]=1);
+  return Object.keys(M).map(k=>{const [mois,had,by]=k.split('|'),vs=visitsOf(mois,had,by),b=live('bills').find(x=>x.mois===mois&&x.had===had&&x.by===by);
+    const total=somme(vs),du=b?Number(b.total)||0:total,recu=b?r2((b.paye||[]).reduce((s,x)=>s+(Number(x.m)||0),0)):0;
+    const delai=num(get('hads',had)?.delai)??30,ech=b?plus(b.envoi,delai):'';
+    const etat=!b?(mois<today().slice(0,7)?'aenvoyer':'encours'):recu>=du-.005?'paye':ech<today()?'retard':'attente';
+    return {k,mois,had,by,vs,b,total,du,recu,reste:r2(du-recu),ech,etat}}).sort((a,b)=>b.mois.localeCompare(a.mois)||a.k.localeCompare(b.k));
+}
+const ETAT={encours:['Mois en cours',''],aenvoyer:['À contrôler','now'],attente:['En attente',''],retard:['En retard','ko'],paye:['Payé','ok']};
+
+/* ---------- Vues ---------- */
+let jour=today(),jourAuto=true,montrerFinis=false;
+const vueVide=()=>`<div class="empty"><h1>Le suivi des patients en HAD</h1><p>Notez vos passages, la cotation se calcule, et le relevé de l'HAD se contrôle tout seul.</p><ol><li>Vos initiales et celles de vos collègues</li><li>L'HAD et ses tarifs (NGAP par défaut)</li><li>Vos patients et leur plan de soins</li></ol><div class="acts"><button class="btn p" data-do="demarrer">Commencer</button><button class="btn" data-do="exemple">Voir avec un exemple</button></div></div>`;
+const V={
+jour(){
+  if(!live('patients').length)return vueVide();
+  const P=live('patients').filter(p=>enCharge(p,jour)||live('visits').some(v=>v.pat===p.id&&v.date===jour)).sort((a,b)=>a.code.localeCompare(b.code)),avec=P.filter(p=>plansDe(p).length),sans=P.filter(p=>!plansDe(p).length);
+  const vs=live('visits').filter(v=>v.date===jour),mv=live('visits').filter(v=>v.date.slice(0,7)===jour.slice(0,7)&&v.by===S.me),F=new Map(P.map(p=>[p.id,faits(p,jour)]));
+  const moi=(p,k)=>{const a=attendu(p,jour,k);return !S.moi||!nomIde(a.by)||a.by===S.me};
+  const lot=k=>avec.filter(p=>(F.get(p.id).ks.includes(k)||attendu(p,jour,k).annule&&attendu(p,jour,k).base.length)&&moi(p,k));
+  const tous=CR.flatMap(([k])=>lot(k).filter(p=>F.get(p.id).ks.includes(k)).map(p=>[p,k])),nbf=tous.filter(([p,k])=>F.get(p.id).o[k]).length;
+  const carte=(p,k)=>{const h=get('hads',p.had),a=attendu(p,jour,k),v=F.get(p.id).o[k];
+    if(a.annule)return `<article class="card done"><div class="r"><h2>${esc(p.code)}</h2><span class="pill">Annulé</span></div>${a.x.note?`<p class="small">${esc(a.x.note)}</p>`:''}<button class="btn" data-do="creneau" data-id="${esc(p.id)}" data-d="${jour}" data-k="${k}">Modifier ce jour</button></article>`;
+    const plus=a.x?.plus||[];return `<article class="card ${v?'done':''}"><div class="r"><h2>${esc(p.code)}<small>${esc(h?.nom)}</small></h2>${v?'<span class="pill ok">Fait</span>':badge(a.by)}</div>${v?ligne(v):`<p>${nomsActes(a.actes,h,jour).join('<br>')}</p>${plus.length?`<p class="small"><b>Ajout ponctuel :</b> ${nomsActes(plus,h,jour).join(', ')}</p>`:''}${a.x?.note?`<p class="small">${esc(a.x.note)}</p>`:''}<button class="btn p" data-do="noter" data-id="${esc(p.id)}" data-k="${k}">C'est fait · ${euro(calc({...prep(p,a.actes),date:jour,time:''},h).total)}</button><div class="acts"><button class="btn" data-do="passage" data-id="${esc(p.id)}" data-k="${k}">Modifier et noter</button><button class="btn" data-do="creneau" data-id="${esc(p.id)}" data-d="${jour}" data-k="${k}">Ajuster ce jour</button></div>`}</article>`};
+  const reste=P.flatMap(p=>plansDe(p).length?F.get(p.id).reste:[]).filter(v=>!S.moi||v.by===S.me);
+  return `<div class="head"><h1>${jour===today()?"Aujourd'hui":esc(D(jour).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</h1><div class="dates"><button class="btn" data-do="veille" aria-label="Jour précédent">‹</button><input type="date" id="jour" aria-label="Jour" value="${jour}"><button class="btn" data-do="lendemain" aria-label="Jour suivant">›</button></div></div>
+  <div class="chips" style="margin-bottom:14px"><label><input type="radio" name="moi" value="" ${S.moi?'':'checked'}><span>Tout le cabinet</span></label><label><input type="radio" name="moi" value="1" ${S.moi?'checked':''}><span>Ma tournée</span></label></div>
+  <div class="kpi"><div><b>${nbf} / ${tous.length}</b><span>passages prévus</span></div><div><b>${euro(somme(vs.filter(v=>v.by===S.me)))}</b><span>ma journée</span></div><div><b>${euro(somme(mv))}</b><span>mon mois</span></div></div>
+  ${CR.map(([k,n])=>{const l=lot(k);return l.length?`<section><h2>${n}</h2><div class="grid">${l.map(p=>carte(p,k)).join('')}</div></section>`:''}).join('')||(sans.length?'':'<p class="small" style="margin-bottom:20px">Aucun passage prévu ce jour-là.</p>')}
+  ${reste.length?`<section><h2>Passages non prévus</h2><div class="grid">${reste.map(v=>`<article class="card done"><h2>${esc(get('patients',v.pat)?.code)}</h2>${ligne(v)}</article>`).join('')}</div></section>`:''}
+  ${sans.length?`<section><h2>Sans plan de soins</h2><div class="grid">${sans.map(p=>{const d=dernier(p);return `<article class="card"><h2>${esc(p.code)}<small>${esc(get('hads',p.had)?.nom)}</small></h2>${vs.filter(v=>v.pat===p.id).map(ligne).join('')}<button class="btn p" data-do="plan" data-id="${esc(p.id)}">Créer le plan de soins</button>${d?`<button class="btn" data-do="pareil" data-id="${esc(p.id)}">Refaire comme le ${fr(d.date).slice(0,5)}<br><span class="small">${esc(resume(p,d))}</span></button>`:`<button class="btn" data-do="passage" data-id="${esc(p.id)}">Noter un passage</button>`}</article>`}).join('')}</div></section>`:''}
+  ${avec.length?`<section><h2>Noter un passage non prévu</h2><div class="acts" style="justify-content:flex-start">${avec.filter(p=>enCharge(p,jour)).map(p=>`<button class="btn" style="flex:none" data-do="passage" data-id="${esc(p.id)}">${esc(p.code)}</button>`).join('')}</div></section>`:''}`},
+patients(){
+  if(!live('patients').length)return vueVide();
+  const fini=p=>p.fin&&p.fin<today(),all=live('patients').sort((a,b)=>a.code.localeCompare(b.code)),l=all.filter(p=>montrerFinis||!fini(p));
+  return `<div class="head"><h1>Patients</h1><button class="btn p" data-do="patient">Ajouter un patient</button></div><div class="grid">${l.map(p=>{const h=get('hads',p.had),vs=live('visits').filter(v=>v.pat===p.id),L=liste(h);
+    return `<article class="card"><div class="r"><h2>${esc(p.code)}<small>${esc(h?.nom)}${p.dossier?' · IPP '+esc(p.dossier):''}</small></h2>${fini(p)?'<span class="pill">Terminé</span>':''}</div><p>${(versionAu(p,today())?.l||[]).map(l=>esc(L.find(a=>a.id===l.a)?.l||'Soin supprimé')+(l.q>1?' ×'+l.q:'')+' <span class="small">'+quand(l)+'</span>').join('<br>')||'<span class="small">Plan de soins à remplir</span>'}</p><p class="small">Depuis le ${fr(p.debut)}${p.fin?", jusqu'au "+fr(p.fin):''} · ${vs.length} passage${vs.length>1?'s':''} · ${euro(somme(vs))}</p><div class="acts"><button class="btn p" data-do="plan" data-id="${esc(p.id)}">Plan de soins</button><button class="btn" data-do="patient" data-id="${esc(p.id)}">Fiche</button><button class="btn" data-do="histo" data-id="${esc(p.id)}">Passages</button></div></article>`}).join('')}</div>${all.some(fini)?`<p style="margin-top:16px"><button class="btn" data-do="finis">${montrerFinis?'Masquer':'Afficher'} les prises en charge terminées</button></p>`:''}`},
+releves(){
+  const R=releves(),mine=R.filter(r=>r.by===S.me),att=mine.filter(r=>r.b&&r.etat!=='paye'),ae=mine.filter(r=>r.etat==='aenvoyer');
+  if(!R.length)return `<div class="head"><h1>Relevés</h1><button class="btn p" data-do="controle">Contrôler un relevé PDF</button></div><div class="empty"><p>Le relevé de chaque mois apparaît ici dès le premier passage noté, un par HAD et par infirmière. Vous pouvez aussi partir d'un relevé PDF de l'HAD.</p></div>`;
+  return `<div class="head"><h1>Relevés</h1><button class="btn p" data-do="controle">Contrôler un relevé PDF</button></div><div class="kpi"><div><b>${euro(ae.reduce((s,r)=>s+r.total,0))}</b><span>à contrôler</span></div><div><b>${euro(att.reduce((s,r)=>s+r.reste,0))}</b><span>à recevoir</span></div><div><b>${euro(att.filter(r=>r.etat==='retard').reduce((s,r)=>s+r.reste,0))}</b><span>dont en retard</span></div></div>
+  ${[...new Set(R.map(r=>r.mois))].map(m=>`<section><h2>${esc(moisFr(m))}</h2><div class="grid">${R.filter(r=>r.mois===m).map(r=>`<article class="card"><div class="r"><h2>${euro(r.du)}<small>${esc(get('hads',r.had)?.nom)} · ${esc(get('nurses',r.by)?.nom)}</small></h2><span class="pill ${ETAT[r.etat][1]}">${ETAT[r.etat][0]}</span></div>${r.b?`<div class="bar"><i style="width:${r.du?Math.min(100,r.recu/r.du*100):100}%"></i></div><p class="small">Reçu ${euro(r.recu)} · relevé du ${fr(r.b.envoi)}${r.etat==='paye'?'':', attendu le '+fr(r.ech)}</p>`:`<p class="small">${r.vs.length} passage${r.vs.length>1?'s':''}</p>`}${r.b&&Math.abs(r.total-r.b.total)>.005?`<p class="note" style="margin:0">${r.b.had2?"L'HAD a retenu "+euro(r.b.total)+", l'appli compte "+euro(r.total):"Des passages ont changé depuis la validation : ils font maintenant "+euro(r.total)}.</p>`:''}<button class="btn" data-do="releve" data-id="${esc(r.k)}">Ouvrir</button></article>`).join('')}</div></section>`).join('')}`},
+reglages(){
+  return `<div class="head"><h1>Réglages</h1></div>
+  <section><h2>Cabinet</h2><div class="fs"><label>Infirmière principale<select id="me">${live('nurses').map(n=>`<option value="${esc(n.id)}" ${n.id===S.me?'selected':''}>${esc(n.nom)}</option>`).join('')||'<option value="">à définir</option>'}</select></label><label>Lieu d'exercice<select id="om"><option value="0">Métropole</option><option value="1" ${S.om?'selected':''}>Outre-mer</option></select></label></div>
+  <p class="acts" style="margin-top:10px">${live('nurses').map(n=>`<button class="btn" data-do="ide" data-id="${esc(n.id)}">${esc(n.nom)}</button>`).join('')}<button class="btn" data-do="ide">Ajouter une infirmière</button></p></section>
+  <section><h2>HAD et tarifs</h2><div class="grid">${live('hads').map(h=>`<article class="card"><h2>${esc(h.nom)}<small>AMI ${h.ami?euro(num(h.ami)):euro(lettre(today(),S.om))+' (NGAP)'} · ${h.mode==='grille'?'taux plein':'cumul NGAP'} · ${(h.actes||[]).length} acte(s) propre(s)</small></h2><button class="btn" data-do="had" data-id="${esc(h.id)}">Modifier</button></article>`).join('')}</div><p style="margin-top:10px"><button class="btn" data-do="had">Ajouter une HAD</button></p></section>
+  <section><h2>Alertes de cotation</h2><p class="small" style="margin-bottom:10px">La NGAP est vérifiée chaque mois. Un changement s'affiche ici et sur l'accueil : rien n'est modifié sans votre accord.</p>${alertes()||'<p>Aucune alerte à valider.</p>'}${live('hads').flatMap(h=>PROPS.filter(p=>h.props?.[p.id]).map(p=>`<div class="li"><span>${esc(p.titre)}<br><small class="small">${esc(h.nom)} · ${h.props[p.id]==='oui'?'validé':p.changements.some(c=>concerne(h,c))?'non appliqué':'lu'}</small></span><button class="btn" style="width:auto;font-size:16px" data-do="proprevoir" data-id="${esc(h.id)}" data-p="${esc(p.id)}">Revoir</button></div>`)).join('')}</section>
+  <section><h2>Sauvegarde</h2>${auto==='ok'?`<p><b>Automatique.</b> Chaque modification est enregistrée dans le dossier ${mac?.h?'« '+esc(mac.h.name)+' »':'« Suivi HAD »'} de ce Mac, avec une copie par jour gardée un mois. Rien à faire.</p>`:auto==='install-available'?'<p>Installez Suivi HAD comme une appli sur ce Mac : la sauvegarde deviendra automatique.</p><p style="margin:8px 0"><button class="btn p" data-do="installer">Installer sur ce Mac</button></p>':auto==='install-installed'?'<p>Suivi HAD est installé sur ce Mac : ouvrez-le depuis vos applications, la sauvegarde y est automatique.</p>':auto==='denied'?'<p>La sauvegarde automatique a été refusée.</p><p style="margin:8px 0"><button class="btn p" data-do="autoriser">Modifier l\'autorisation</button></p>':auto==='prompt'||auto==='choisir'?'':auto==='sans'?'<p>La sauvegarde automatique demande Google Chrome sur ordinateur. Ici, sauvegardez à la main chaque semaine.</p>':'<p>La sauvegarde automatique fonctionne dans l\'appli installée depuis Claude pour Mac. Ici, sauvegardez à la main chaque semaine.</p>'}
+  <p class="small" style="margin:6px 0 10px">${S.saved?'Dernière sauvegarde : '+new Date(S.saved).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'}):'Aucune sauvegarde pour le moment'}.</p><div class="acts">${auto==='ok'?(mac.h?'<button class="btn" data-do="choisir">Changer de dossier</button>':'<button class="btn" data-do="dossier">Ouvrir le dossier</button>'):`<button class="btn" data-do="fichier" ${dl?'':'hidden'}>Enregistrer une sauvegarde</button><button class="btn" data-do="copier">Copier la sauvegarde</button>`}<button class="btn" data-do="recevoir">Restaurer une sauvegarde</button></div></section>
+  <section><h2>Mises à jour</h2><p>Automatiques, vos données sont conservées.</p><p class="small">Version du ${VERSION[0]} : ${VERSION[1]}</p></section>
+  <section><h2>À savoir</h2><p>Les coefficients viennent de la NGAP (avenant 11). Une HAD peut appliquer sa propre grille : sa convention fait foi, et vous pouvez saisir ses actes et tarifs ci-dessus. Le montant de chaque passage reste modifiable.</p><p style="margin-top:8px">Les noms des patients et leurs soins restent sur ce Mac, qui doit être protégé par un mot de passe. Ils figurent aussi dans les sauvegardes : ne les envoyez pas par e-mail ou messagerie ordinaire.</p></section>
+  <section class="acts">${S.patients.some(p=>p.ex)?'<button class="btn" data-do="finexemple">Effacer l\'exemple</button>':''}<button class="btn" data-do="effacer">Effacer toutes les données</button></section>`}
+};
+const ligne=v=>`<button class="v" data-do="editer" data-id="${esc(v.id)}"><b>${esc(v.time||'–')}</b><span>${esc(get('nurses',v.by)?.nom)}</span><b>${euro(v.total)}</b><small>${esc(v.cot)}${v.man!=null?' (montant ajusté)':''}${v.note?' · '+esc(v.note):''}</small></button>`;
+const resume=(p,v)=>{const r=calc({...repris(p,v),date:jour,time:''},get('hads',p.had));return r.cot+' · '+euro(r.total)};
+let dl=null;
+function render(){
+  if(jourAuto)jour=today();
+  let v=location.hash.slice(1);if(!V[v])v='jour';
+  document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  $('#who').textContent=get('nurses',S.me)?.nom||'';
+  const last=S.saved||Math.min(...live('visits').map(x=>x.u||Date.now()));
+  const old=auto!=='ok'&&live('visits').some(x=>!x.ex)&&Date.now()-last>7*864e5;
+  $('#main').innerHTML=alerteAuto()+(memOnly?'<p class="note">Ce navigateur refuse d\'enregistrer : vos saisies seront perdues à la fermeture. Ouvrez l\'appli hors navigation privée.</p>':'')+(S.patients.some(p=>p.ex)&&v!=='reglages'?'<p class="note">Patients et montants d\'exemple. Vous pouvez les effacer dans Réglages.</p>':old&&v==='jour'?'<p class="note">Plus de 7 jours sans sauvegarde. <a href="#reglages">Sauvegarder</a></p>':'')+(v==='reglages'||!enAttente().length?'':alertes())+V[v]();const nb=enAttente().length;document.querySelector('nav a[href="#reglages"]').lastChild.textContent=nb?'Réglages ('+nb+')':'Réglages';
+}
+
+/* ---------- Fenêtres de saisie ---------- */
+const F=(id,l,t='text',x='')=>`<label>${l}<input id="${id}" data-f="${id}" type="${t}" value="${esc(ed.d[id])}" ${x}></label>`;
+const Sel=(id,l,o)=>`<label>${l}<select id="${id}" data-f="${id}">${o.map(([v,t])=>`<option value="${esc(v)}" ${String(ed.d[id]??'')===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const Ch=(id,l)=>`<label><input type="checkbox" id="${id}" data-f="${id}" ${ed.d[id]?'checked':''}><span>${l}</span></label>`;
+const soins=(titre='Soins')=>`<div><h3>${titre}</h3><div id="sel"></div><p class="small" style="margin:8px 0">Touchez pour ajouter</p><div class="tus" id="tuiles"></div><input type="search" id="q" placeholder="Chercher un autre soin" aria-label="Chercher un soin" autocomplete="off" style="margin-top:8px"><div class="res" id="res" hidden></div></div>`;
+const lesHads=()=>live('hads').map(h=>[h.id,h.nom]),lesIde=()=>live('nurses').map(n=>[n.id,n.nom]);
+const W={
+ide:{t:'Infirmière',b:()=>`<div class="fs">${F('nom','Prénom ou initiales','text','maxlength="30"')}</div>`,
+  ok(d){if(!d.nom?.trim())return'Indiquez un prénom ou des initiales.';const n=put('nurses',d);if(!S.me){S.me=n.id;save()}}},
+had:{t:'HAD et tarifs',b:()=>`<div class="fs">${F('nom','Nom de l\'HAD')}${F('delai','Délai de paiement (jours)','text','inputmode="numeric" placeholder="30"')}</div><div class="fs">${F('ami','Valeur de l\'AMI (€)','text','inputmode="decimal" placeholder="'+fk(lettre(today(),S.om))+' (NGAP)"')}${F('ifd','Déplacement IFD (€)','text','inputmode="decimal" placeholder="2,75 (NGAP)"')}</div><p class="small">Laissez vide pour suivre la NGAP.</p><div class="fs">${Sel('mode','Règle de cumul',[['','NGAP : 2e acte à 50 %, suivants non facturés'],['grille','Grille HAD : tous les actes à taux plein']])}</div><button type="button" class="btn" data-do="dracenie">Reprendre la grille de la HAD de la Dracénie</button><div><h3>Changement de cotation</h3><p class="small">Donnez la date d'effet : les passages d'avant gardent l'ancien tarif, ceux d'après prennent le nouveau. Les relevés validés ne bougent pas.</p><div id="tarifs"></div><div class="fs" style="margin-top:8px"><label>Ce qui change<select id="tq"></select></label><label>À partir du<input id="td" type="date" value="${today()}"></label><label>Nouvelle valeur<input id="tv" inputmode="decimal"></label></div><button type="button" class="btn" style="margin-top:8px" data-do="addtarif">Ajouter ce changement</button></div><div><h3>Actes propres à cette HAD</h3><p class="small">Par exemple la toilette, une admission ou un forfait que la NGAP ne prévoit pas.</p><div id="perso"></div></div><div class="fs"><label>Acte<input id="pl"></label><label>Cotation<select id="pt"><option value="ami">AMI</option><option value="ais">AIS</option><option value="eur">Forfait en €</option><option value="hc">Non coté (HC)</option></select></label><label>Valeur<input id="pv" inputmode="decimal"></label></div><div class="chips"><label><input type="checkbox" id="pp"><span>Toujours à taux plein</span></label><button type="button" class="btn" data-do="addperso">Ajouter cet acte</button></div>`,
+  live(){const Q=QUOI(ed.d),s=$('#tq').value;$('#tq').innerHTML=Q.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');if(s)$('#tq').value=s;$('#tarifs').innerHTML=(ed.d.tarifs||[]).map((x,i)=>`<div class="li"><span>${esc(Q.find(q=>q[0]===x.q)?.[1]||NG.find(a=>a.id===x.q)?.l||'Acte retiré')}<br><small class="small">à partir du ${fr(x.du)}</small></span><b>${esc(fk(x.val))}</b><button type="button" data-do="rmtarif" data-i="${i}" aria-label="Retirer">×</button></div>`).join('');$('#perso').innerHTML=(ed.d.actes||[]).map((a,i)=>`<div class="li"><span>${esc(a.l)}${a.plein?' <small class="small">taux plein</small>':''}</span><b>${a.type==='hc'?'HC':a.type==='ami'||a.type==='ais'?a.type.toUpperCase()+' '+esc(fk(a.val)):euro(a.val)}</b><button type="button" data-do="rmperso" data-i="${i}" aria-label="Retirer">×</button></div>`).join('')},
+  ok(d){if(!d.nom?.trim())return"Indiquez le nom de l'HAD.";for(const k of['ami','ifd','delai'])if(d[k]&&(num(d[k])==null||num(d[k])<0))return'Vérifiez les nombres saisis.';put('hads',d);
+    const n=recalc(d);if(n)return{msg:n+' passage(s) non validé(s) recalculé(s)'}}},
+patient:{t:'Patient',b:()=>`<div class="fs">${F('code','Nom du patient','text','maxlength="60" autocomplete="off"')}${Sel('had','HAD',lesHads())}${F('dossier','N° IPP de l\'HAD')}</div><div class="fs">${F('debut','Début','date')}${F('fin','Fin (si connue)','date')}</div><div class="fs">${F('km','Km aller depuis le cabinet','text','inputmode="decimal"')}${Sel('zone','Zone',[['P','Plaine'],['M','Montagne'],['S','À pied / ski']])}</div><div class="chips">${Ch('pal','Soins palliatifs')}${Ch('kid','Enfant de moins de 7 ans')}</div>`,
+  ok(d){if(!d.code?.trim())return'Indiquez le nom du patient.';if(!d.had)return"Choisissez l'HAD.";if(!d.debut)return'Indiquez la date de début.';if(d.fin&&d.fin<d.debut)return'La fin est avant le début.';const neuf=!d.id,p=put('patients',d);if(neuf)return{msg:'Patient enregistré',suite:()=>ACT.plan(p.id)}}},
+passage:{t:'Passage',b:()=>`<p><b>${esc(get('patients',ed.d.pat)?.code)}</b> <span class="small">${esc(get('hads',hadOf(ed.d))?.nom)}</span></p><div class="fs">${F('date','Date','date')}${F('time','Heure','time')}${Sel('by','Infirmière',lesIde())}</div>${soins()}<div class="chips">${Ch('ifd','Déplacement')}${Ch('nuit','Nuit prescrite')}${Ch('dim',get('hads',hadOf(ed.d))?.mode==='grille'?'Dimanche / férié':'Dimanche / férié prescrit')}${Ch('pal','Soins palliatifs')}${Ch('kid','Moins de 7 ans')}</div><div class="fs">${F('km','Km aller','text','inputmode="decimal"')}${F('man','Ajuster le montant (€)','text','inputmode="decimal" placeholder="calculé"')}</div><label class="lb">Observation<textarea id="note" data-f="note" rows="2">${esc(ed.d.note)}</textarea></label><div class="calc" id="calc" aria-live="polite"></div>`,
+  live(){selR();const r=calc(ed.d.date?ed.d:{...ed.d,date:today()},get('hads',hadOf(ed.d))),d=ed.d,h=heure(d.time);const w=[...r.warn];
+    if(!d.dim&&d.date&&(dimanche(d.date)||ferie(d.date)))w.push('Dimanche ou jour férié : cochez la majoration si le soin est prescrit ce jour-là.');
+    if(!d.nuit&&h!==null&&(h>=20||h<8))w.push('Horaire de nuit : cochez la majoration si l\'horaire est prescrit.');
+    $('#calc').innerHTML=(r.lines.map(o=>`<div class="${o.z?'z':''}"><span>${esc(o.code)} <span class="small">${esc(o.label)}</span></span><b>${euro(o.amount)}</b></div>`).join('')||'Ajoutez un soin pour voir la cotation.')+w.map(x=>`<p class="note" style="margin:8px 0 0">${esc(x)}</p>`).join('');
+    $('#ft').textContent=euro(num(d.man)??r.total)},
+  foot:'<span class="tot" id="ft"></span>',
+  ok(d){if(!d.actes.length)return'Ajoutez au moins un soin.';if(!d.date||!d.time)return"Indiquez la date et l'heure.";if(!d.by)return"Choisissez l'infirmière.";const m=num(d.man);if(d.man&&(m==null||m<0))return'Le montant ajusté est illisible.';
+    const r=calc(d,get('hads',hadOf(d))),{id,pat,date,time,by,note,ex,man,del,u,...p}=d;put('visits',{id,ex,pat,date,time,by,note:note||'',man:m,cot:r.cot,total:m??r.total,p})}},
+plan:{t:'Plan de soins',lire:1,b(){const p=get('patients',ed.d.pat);if(!p)return'';const h=get('hads',p.had),v=versionAu(p,today()>p.debut?today():p.debut),L=liste(h),cr=creneaux(p),fut=plansDe(p).filter(x=>v&&x.du>v.du);
+    lundi=lundi||plus(today(),-js(today()));const J=[0,1,2,3,4,5,6].map(i=>plus(lundi,i));let vides=0;
+    const cel=(ds,k)=>{const a=attendu(p,ds,k),f=faits(p,ds).o[k],n=a.actes.length;if(!enCharge(p,ds))return'<td></td>';if(n&&!nomIde(a.by)&&!f)vides++;
+      return `<td><button type="button" class="cel" style="${n&&nomIde(f?.by||a.by)?'background:'+ton(f?.by||a.by):''}" data-do="cel" data-d="${ds}" data-k="${k}" aria-label="${esc(JL[js(ds)]+' '+fr(ds)+', '+CRN[k])}"><b>${a.annule?'Annulé':!n?'–':esc(nomIde(f?.by||a.by)||'À attribuer')}</b>${n?`<span>${f?'Fait · ':''}${n} soin${n>1?'s':''}${a.x?.plus.length?' (+'+a.x.plus.length+')':''}${a.x?.moins.length?' (−'+a.x.moins.length+')':''}</span>`:''}</button></td>`};
+    const corps=J.map(ds=>`<tr ${ds===today()?'class="auj"':''}><th scope="row">${JL[js(ds)].slice(0,3)}. ${+ds.slice(8)}</th>${cr.map(([k])=>cel(ds,k)).join('')}</tr>`).join('');
+    return `<div class="r"><div><h2>${esc(p.code)}</h2><p class="small">${esc(h?.nom)}${p.dossier?' · IPP '+esc(p.dossier):''}</p><p>Début : <b>${fr(p.debut)}</b> · Fin : <b>${p.fin?fr(p.fin):'non fixée'}</b></p></div><button type="button" class="btn" data-do="fiche" data-id="${esc(p.id)}">Fiche</button></div>
+    <div><h3>Soins prévus</h3>${v?`${v.l.map(l=>`<div class="li"><span>${esc(L.find(a=>a.id===l.a)?.l||'Soin supprimé')}${l.q>1?' ×'+l.q:''}<br><small class="small">${quand(l)}</small></span></div>`).join('')||'<p class="small">Aucun soin.</p>'}<p class="small" style="margin:8px 0">Plan en vigueur depuis le ${fr(v.du)}${fut.map(x=>', nouveau plan le '+fr(x.du)).join('')}</p>`:'<p class="small" style="margin:6px 0">Le plan est à remplir.</p>'}<button type="button" class="btn ${v?'':'p'}" data-do="planactes" data-id="${esc(p.id)}">${v?'Modifier les soins prévus':'Remplir les soins'}</button></div>
+    ${v?`<div><h3>Planning des infirmières</h3><p class="small" style="margin:4px 0 8px">${pinceau?'Touchez les cases à attribuer.':'Choisissez une infirmière puis touchez les cases. Sinon, touchez une case pour ajuster ce jour-là.'}</p><div class="chips">${live('nurses').map(n=>`<label><input type="radio" name="pin" value="${esc(n.id)}" ${pinceau===n.id?'checked':''}><span>${esc(n.nom)}</span></label>`).join('')}<label><input type="radio" name="pin" value="" ${pinceau?'':'checked'}><span>Ajuster un jour</span></label></div>
+    <div class="r" style="align-items:center;margin:12px 0 6px"><button type="button" class="btn" data-do="sem" data-i="-7" aria-label="Semaine précédente">‹</button><b>Semaine du ${fr(lundi)}</b><button type="button" class="btn" data-do="sem" data-i="7" aria-label="Semaine suivante">›</button></div>
+    <table class="plg"><thead><tr><th></th>${cr.map(([,n])=>`<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${corps}</tbody></table>${vides?`<p class="note" style="margin:8px 0 0">${vides} passage${vides>1?'s':''} sans infirmière cette semaine.</p>`:''}
+    <button type="button" class="btn" style="margin-top:8px" data-do="copsem">Reprendre les infirmières de la semaine précédente</button>
+    <details style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700">Attribuer toute une période</summary><div class="fs" style="margin-top:8px"><label>Infirmière<select id="ri">${live('nurses').map(n=>`<option value="${esc(n.id)}" ${n.id===pinceau?'selected':''}>${esc(n.nom)}</option>`).join('')}</select></label><label>Créneau<select id="rk"><option value="">Tous</option>${cr.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label><label>Du<input type="date" id="rd" value="${today()>p.debut?today():p.debut}"></label><label>Au<input type="date" id="rf" value="${p.fin||plus(lundi,6)}"></label></div><button type="button" class="btn p" style="margin-top:8px" data-do="periode">Attribuer</button></details></div>`:''}`}},
+planactes:{t:'Soins prévus',b(){const p=get('patients',ed.d.pat);return `<h2>${esc(p?.code)}</h2>${ed.d.repris?'<p class="note" style="margin:0">Soins repris du dernier passage noté : vérifiez les créneaux et les jours.</p>':''}<div class="fs">${F('du',ed.d.neuf?'Plan valable à partir du':'Changement à partir du','date')}</div>${ed.d.neuf?'':'<p class="small">Les jours d\'avant gardent l\'ancien plan. Un plan déjà prévu après cette date est remplacé.</p>'}<div id="lignes" style="display:grid;gap:10px"></div>${soins('Ajouter un soin')}`},
+  live(){const d=ed.d;if(d.actes.length){d.actes.forEach(a=>d.l.push({a,q:1,m:true,a2:false,s:false,f:1,j:[0,1,2,3,4,5,6],anc:d.du}));d.actes=[];keep()}selR();$('#sel').innerHTML='';const L=liste(get('hads',d.had));
+    $('#lignes').innerHTML=d.l.map((l,i)=>{const c=(k,n)=>`<label><input type="checkbox" data-l="${i}" data-k="${k}" ${l[k]?'checked':''}><span>${n}</span></label>`;return `<div class="card"><div class="r"><h3>${esc(L.find(a=>a.id===l.a)?.l||'Soin supprimé')}</h3><button type="button" class="btn" data-do="rmligne" data-i="${i}">Retirer</button></div><div class="chips">${c('m','Matin')}${c('a2','Après-midi')}${c('s','Soir')}</div><div class="fs"><label>Rythme<select data-l="${i}" data-k="f"><option value="1">Jours choisis</option><option value="2" ${l.f==2?'selected':''}>Tous les 2 jours</option><option value="3" ${l.f==3?'selected':''}>Tous les 3 jours</option></select></label><label>Quantité par passage<input type="number" min="1" max="20" inputmode="numeric" data-l="${i}" data-k="q" value="${esc(l.q)}"></label>${l.f>1?`<label>Premier jour<input type="date" data-l="${i}" data-k="anc" value="${esc(l.anc)}"></label>`:''}</div>${l.f>1?'':`<div class="chips jj">${JOURS.map((j,n)=>`<label><input type="checkbox" data-l="${i}" data-k="j" value="${n}" aria-label="${JL[n]}" ${l.j.includes(n)?'checked':''}><span>${j}</span></label>`).join('')}</div>`}</div>`}).join('')||'<p class="small">Touchez un soin ci-dessous pour commencer.</p>'},
+  ok(d){const p=get('patients',d.pat);if(!d.du)return'Indiquez la date de début du plan.';if(!d.l.length)return'Ajoutez au moins un soin.';for(const l of d.l){if(!l.m&&!l.a2&&!l.s)return'Chaque soin doit avoir au moins un créneau.';if(l.f>1?!l.anc:!l.j.length)return'Chaque soin doit avoir au moins un jour.'}
+    put('patients',{...p,plans:[...plansDe(p).filter(x=>x.du<d.du),{du:d.du,l:d.l.map(l=>({...l,q:Math.max(1,Math.min(20,parseInt(l.q)||1))}))}]});return{msg:'Plan enregistré'}}},
+creneau:{t:'Ajuster un passage',b(){const d=ed.d,p=get('patients',d.pat),base=[...new Set(duPlan(p,d.date,d.k))],L=liste(get('hads',d.had),d.date);return `<div><h2>${esc(p.code)}</h2><p>${esc(JL[js(d.date)])} ${fr(d.date)}, ${CRN[d.k].toLowerCase()}</p></div><div class="fs">${Sel('by','Infirmière prévue',[['','À attribuer'],...lesIde()])}</div>${base.length?`<div><h3>Soins du plan</h3><p class="small" style="margin:4px 0 8px">Touchez un soin pour ne pas le faire ce jour-là.</p><div class="chips">${base.map(a=>`<label><input type="checkbox" data-moins="${esc(a)}" ${d.moins.includes(a)?'':'checked'}><span>${esc(L.find(x=>x.id===a)?.l||'Soin supprimé')}</span></label>`).join('')}</div></div>`:''}${soins('Soins ajoutés ponctuellement')}<div class="fs">${F('jusque','Répéter jusqu\'au','date')}</div><p class="small">L'ajout, le retrait ou l'annulation s'applique au même créneau, chaque jour jusqu'à cette date. Le plan habituel reprend ensuite.</p><div class="chips">${Ch('annule','Annuler le passage (hospitalisation, absence…)')}</div><label class="lb">Remarque<textarea id="note" data-f="note" rows="2">${esc(d.note)}</textarea></label>`},live:selR,
+  ok(d){if(!d.jusque||d.jusque<d.date)return'La date de fin est avant ce jour.';if(ecart(d.date,d.jusque)>92)return'Trois mois au plus : pour un changement durable, modifiez le plan.';const p=get('patients',d.pat);
+    for(let x=d.date;x<=d.jusque;x=plus(x,1)){if(!enCharge(p,x))continue;putSlot(d.pat,x,d.k,{plus:d.actes,moins:d.moins,annule:!!d.annule,note:d.note||'',...(x===d.date?{by:d.by}:{})})}}},
+histo:{t:'Passages',b(){const vs=live('visits').filter(v=>v.pat===ed.d.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));return `<h2>${esc(ed.d.code)}</h2>`+(vs.map(v=>`<div><p class="small">${fr(v.date)}</p>${ligne(v)}</div>`).join('')||'<p>Aucun passage noté.</p>')},lire:1},
+releve:{t:'Relevé',b(){const r=releves().find(x=>x.k===ed.d.k);if(!r)return'<p>Ce relevé est vide.</p>';const by={};r.vs.forEach(v=>(by[v.pat]=by[v.pat]||[]).push(v));
+    return `<div class="r"><div><h2>${esc(moisFr(r.mois))}</h2><p class="small">${esc(get('hads',r.had)?.nom)} · ${esc(get('nurses',r.by)?.nom)}</p></div><b style="font-size:26px;white-space:nowrap">${euro(r.total)}</b></div><div class="acts"><button type="button" class="btn p" data-do="copreleve">Copier le relevé</button><button type="button" class="btn" data-do="csvreleve" ${dl?'':'hidden'}>Fichier tableur</button></div>
+    ${r.b?`<div class="calc"><h3>Paiements</h3>${(r.b.paye||[]).map((p,i)=>`<div><span>Reçu le ${fr(p.d)}</span><span><b>${euro(p.m)}</b> <button type="button" class="btn" data-do="rmpaye" data-i="${i}">Retirer</button></span></div>`).join('')}<div><span>Reste à recevoir sur ${euro(r.du)}</span><b>${euro(r.reste)}</b></div></div>${r.etat==='paye'?'':`<div class="fs"><label>Montant reçu (€)<input id="pm" inputmode="decimal" value="${fk(r.reste)}"></label><label>Reçu le<input id="pd" type="date" value="${today()}"></label></div><button type="button" class="btn p" data-do="paye">Enregistrer le paiement</button>`}<button type="button" class="btn" data-do="annuler">Annuler la validation</button>`:`<div class="fs"><label>Date du relevé<input id="pe" type="date" value="${today()}"></label></div><button type="button" class="btn" data-do="envoye">Valider et suivre le paiement</button>`}
+    ${Object.entries(by).map(([p,l])=>`<div><div class="r"><h3>${esc(get('patients',p)?.code)}${get('patients',p)?.dossier?' · '+esc(get('patients',p).dossier):''}</h3><b>${euro(somme(l))}</b></div>${l.map(v=>`<p class="small">${fr(v.date)}</p>${ligne(v)}`).join('')}</div>`).join('')}`},lire:1},
+recevoir:{t:'Restaurer une sauvegarde',b:()=>`<p>Collez le texte de la sauvegarde ou choisissez son fichier. Elle complète ce qui est déjà là : la saisie la plus récente est gardée, rien n'est compté deux fois.</p><label class="lb">Sauvegarde copiée<textarea id="txt" rows="6"></textarea></label><label class="lb">ou un fichier enregistré<input type="file" id="file" accept=".json,.txt,application/json,text/plain"></label>`,okt:'Restaurer',
+  ok(){try{const n=fusion($('#txt').value);return{msg:n+' élément(s) restauré(s)'}}catch(e){return'Ce texte ne vient pas de Suivi HAD, ou il est incomplet.'}}},
+controle:{t:'Contrôler un relevé',b(){const c=ctl;return `<p>Choisissez le relevé PDF de l'HAD. Il est lu sur cet appareil, sans être envoyé ni conservé. L'appli le compare aux passages de ${esc(get('nurses',S.me)?.nom||'cet appareil')}, patient par patient grâce au numéro IPP.</p><div class="fs"><label>Relevé PDF<input type="file" id="pdf" accept=".pdf,application/pdf"></label>${Sel('had','HAD',lesHads())}</div><div id="cr">${c?rapport(c):''}</div>`},lire:1},
+texte:{t:'Copier à la main',b:()=>`<p>La copie automatique est bloquée ici. Sélectionnez tout le texte, puis copiez-le.</p><label class="lb">Texte<textarea rows="12" readonly>${esc(ed.d.t)}</textarea></label>`,lire:1}
+};
+function recalc(d){const env=new Set(live('bills').map(b=>[b.mois,b.had,b.by].join('|')));let n=0;
+  live('visits').forEach(v=>{if(hadOf(v)!==d.id||v.man!=null||env.has([v.date.slice(0,7),d.id,v.by].join('|')))return;const r=calc({...v.p,date:v.date,time:v.time},d);if(r.total!==v.total||r.cot!==v.cot){put('visits',{...v,cot:r.cot,total:r.total});n++}});return n}
+/* Alertes : propositions.json est complété par la vérification mensuelle. Rien ne change sans validation, HAD par HAD. */
+let PROPS=[];
+const propOk=x=>x&&typeof x.id==='string'&&typeof x.titre==='string'&&Array.isArray(x.changements)&&x.changements.every(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.du)&&typeof c.val==='number'&&c.val>=0&&(typeof c.q==='string'||(c.nouveau&&typeof c.nouveau.id==='string'&&typeof c.nouveau.l==='string'&&['ami','ais','eur'].includes(c.nouveau.type))));
+const nomQ=(h,c)=>c.nouveau?'Nouvel acte : '+c.nouveau.l:QUOI(h).find(q=>q[0]===c.q)?.[1]||(NG.find(a=>a.id===c.q)?.l||'')+' (coefficient)';
+const concerne=(h,c)=>c.nouveau?!(h.actes||[]).some(a=>a.id===c.nouveau.id):QUOI(h).some(q=>q[0]===c.q)||NG.some(a=>a.id===c.q);
+const avant=(h,c)=>{if(c.nouveau)return null;const d=plus(c.du,-1),T=tarif(h,d);return c.q==='ami'?T.ami??lettre(d,S.om):T[c.q]??(h.actes||[]).find(a=>a.id===c.q)?.val??NG.find(a=>a.id===c.q)?.k};
+const enAttente=()=>live('hads').filter(h=>!h.ex).flatMap(h=>PROPS.filter(p=>!h.props?.[p.id]).map(p=>({h,p})));
+const detailProp=(h,p)=>`${p.texte?`<p>${esc(p.texte)}</p>`:''}${p.changements.filter(c=>concerne(h,c)).map(c=>`<div class="r" style="padding:3px 0"><span>${esc(nomQ(h,c))} <span class="small">dès le ${fr(c.du)}</span></span><b style="white-space:nowrap">${c.nouveau?'':fk(avant(h,c)??'?')+' → '}${fk(c.val)}</b></div>`).join('')}${/^https:\/\//.test(p.source||'')?`<p class="small"><a href="${esc(p.source)}" target="_blank" rel="noopener">Texte officiel</a></p>`:''}`;
+const alertes=()=>enAttente().map(({h,p})=>{const n=p.changements.some(c=>concerne(h,c));return `<article class="card" style="border:2px solid var(--acc);margin-bottom:14px"><div class="r"><h2>${esc(p.titre)}<small>${esc(h.nom)}</small></h2><span class="pill now">À valider</span></div>${detailProp(h,p)}${n?'<p class="small">Une HAD peut garder sa propre grille : en cas de doute, demandez-lui avant de valider.</p>':''}<div class="acts">${n?`<button class="btn p" data-do="propoui" data-id="${esc(h.id)}" data-p="${esc(p.id)}">Valider pour cette HAD</button><button class="btn" data-do="propnon" data-id="${esc(h.id)}" data-p="${esc(p.id)}">Ne pas appliquer</button>`:`<button class="btn p" data-do="propnon" data-id="${esc(h.id)}" data-p="${esc(p.id)}">J'ai lu</button>`}</div></article>`}).join('');
+const QUOI=h=>[['ami','Valeur de l\'AMI (€)'],['ais','Valeur de l\'AIS (€)'],['ifd','Déplacement IFD (€)'],['dim','Dimanche / férié (€)'],...(h.actes||[]).filter(a=>a.type!=='hc').map(a=>[a.id,a.l+(a.type==='eur'?' (€)':' (coefficient)')])];
+/* Les soins les plus utiles d'abord : ceux du patient, puis ceux de l'HAD */
+const DEF=['d-clin','d-flacon','d-dextro','d-ivc','d-adm','d-perfc','d-perfk','d-sc','d-prel','d-pstom','d-bandes','d-toil'];
+function frequents(h,pat,ds){const c={};DEF.forEach((id,i)=>c[id]=(12-i)/100);live('visits').forEach(v=>{if(hadOf(v)===h?.id)new Set(v.p.actes).forEach(a=>c[a]=(c[a]||0)+(v.pat===pat?1000:1))});const L=liste(h,ds);return Object.keys(c).sort((a,b)=>c[b]-c[a]).map(id=>L.find(a=>a.id===id)).filter(Boolean).slice(0,12)}
+const dernier=p=>{const l=live('visits').filter(v=>v.pat===p.id&&v.p.actes.length&&v.date<=jour),rg=l.filter(v=>v.date===jour).length,a=l.filter(v=>v.date<jour).sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time));if(!a.length)return null;const j=a.filter(v=>v.date===a[0].date).sort((x,y)=>x.time.localeCompare(y.time));return j[rg]||j[j.length-1]};
+const prep=(p,actes)=>repris(p,{p:{actes}});
+const repris=(p,v)=>({actes:[...v.p.actes],dom:true,ifd:v.p.ifd!==false,pal:!!p.pal,kid:!!p.kid,nuit:false,dim:get('hads',p.had)?.mode==='grille'&&(dimanche(jour)||ferie(jour)),bsi:'',km:p.km,zone:p.zone});
+function selR(){const h=get('hads',ed.type==='passage'?hadOf(ed.d):ed.d.had),L=liste(h,ed.d.date);$('#sel').innerHTML=[...new Set(ed.d.actes)].map(id=>{const a=L.find(x=>x.id===id),q=ed.d.actes.filter(x=>x===id).length;return `<div class="li"><span>${esc(a?a.l:'Soin absent de cette HAD')}</span><b>${a?codeOf(a):''}${q>1?' ×'+q:''}</b><button type="button" data-do="rmacte" data-id="${esc(id)}" aria-label="Retirer un">−</button><button type="button" data-do="addacte" data-id="${esc(id)}" aria-label="Ajouter un">+</button></div>`}).join('')||'<p class="small">Aucun soin.</p>';const q=$('#tuiles');if(q)q.innerHTML=frequents(h,ed.d.pat||ed.d.id,ed.d.date).map(a=>{const n=ed.d.actes.filter(x=>x===a.id).length;return `<button type="button" class="tu ${n?'on':''}" data-do="addacte" data-id="${esc(a.id)}"><span>${esc(a.l)}</span><b>${codeOf(a)}${n?' ×'+n:''}</b></button>`}).join('')}
+function chercher(){const q=norm($('#q').value.trim()),R=$('#res');R.hidden=q.length<2;if(R.hidden)return;const L=liste(get('hads',ed.type==='passage'?hadOf(ed.d):ed.d.had),ed.d.date).filter(a=>q.split(/\s+/).every(w=>norm(a.l+' '+(a.d||'')+' '+codeOf(a)).includes(w))).slice(0,30);
+  R.innerHTML=L.map(a=>`<button type="button" data-do="addacte" data-id="${esc(a.id)}"><span>${esc(a.l)}</span><b>${codeOf(a)}</b></button>`).join('')||"<p class=\"small\" style=\"padding:10px\">Aucun soin trouvé. Ajoutez-le aux actes propres à l'HAD, dans Réglages.</p>"}
+function ouvrir(type,d,back){ed={type,d:JSON.parse(JSON.stringify(d||{})),back};dessiner()}
+const redessiner=()=>{const y=$('.db').scrollTop;dessiner();$('.db').scrollTop=y};
+function dessiner(){const w=W[ed.type],sup=ed.d.id&&['ide','had','patient','passage'].includes(ed.type);keep();
+  $('#form').innerHTML=`<div class="dh"><h2>${w.t}</h2><button type="button" class="btn" data-do="fermer">Fermer</button></div><div class="db">${w.b()}<p class="note" id="err" role="alert" hidden></p></div>${w.lire?'':`<div class="df">${w.foot||''}${sup?'<button type="button" class="btn" data-do="supprimer">Supprimer</button>':''}<button class="btn p" style="margin-left:auto">${w.okt||'Enregistrer'}</button></div>`}`;
+  w.live?.();if(!$('#dlg').open)$('#dlg').showModal();$('.db').scrollTop=0}
+function fermer(){if(ed?.back){const b=ed.back;ouvrir(b.type,b.d,b.back);return}pinceau='';lundi='';ed=null;ctl=null;keep();$('#dlg').close();document.body.append($('#toast'));render()}
+$('#dlg').addEventListener('cancel',e=>{e.preventDefault();fermer()});
+$('#form').addEventListener('submit',e=>{e.preventDefault();const w=W[ed.type];if(!w.ok)return;const type=ed.type,neuf=!ed.d.id,r=w.ok(ed.d);if(typeof r==='string'){const x=$('#err');x.textContent=r;x.hidden=false;x.scrollIntoView({block:'nearest'});return}
+  fermer();toast(r?.msg||'Enregistré');if(r?.suite)return r.suite();if(neuf&&!live('patients').length&&(type==='ide'||type==='had'))suite()});
+$('#form').addEventListener('input',e=>{const t=e.target;if(!ed)return;if(t.id==='q')return chercher();
+  if(t.dataset.f){ed.d[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;if(t.id==='date'&&ed.type==='passage'&&get('hads',hadOf(ed.d))?.mode==='grille'){ed.d.dim=dimanche(t.value)||ferie(t.value);$('#dim').checked=ed.d.dim}keep();if(t.id!=='note')W[ed.type].live?.()}
+  if(t.name==='pin'){pinceau=t.value;redessiner()}
+  if(t.dataset.moins){ed.d.moins=t.checked?ed.d.moins.filter(x=>x!==t.dataset.moins):[...ed.d.moins,t.dataset.moins];keep()}
+  if(t.dataset.l){const l=ed.d.l[+t.dataset.l],k=t.dataset.k;if(k==='j')l.j=t.checked?[...l.j,+t.value]:l.j.filter(x=>x!==+t.value);else l[k]=t.type==='checkbox'?t.checked:k==='f'?+t.value:t.value;keep();if(k==='f')W.planactes.live()}
+  if(t.id==='had'&&ed.type==='controle'&&ctl){ctl.had=t.value;$('#cr').innerHTML=rapport(ctl)}
+  if(t.id==='pdf'&&t.files[0]){const z=$('#cr');z.textContent='Lecture du relevé…';lirePdf(t.files[0]).then(c=>{if(!c.fs.length)throw 0;ctl={...c,had:ed.d.had};z.innerHTML=rapport(ctl)}).catch(()=>{ctl=null;z.innerHTML='<p class="note">Ce PDF n\'a pas pu être lu comme un relevé de l\'HAD. Un scan ou une photo ne fonctionne pas : il faut le PDF d\'origine.</p>'})}
+  if(t.id==='file'&&t.files[0])t.files[0].text().then(x=>$('#txt').value=x)});
+$('#form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q'){e.preventDefault();$('#res button')?.click()}});
+
+/* ---------- Contrôle du relevé PDF de l'HAD : lu dans le navigateur, sans nom ni n° de Sécurité sociale ---------- */
+let ctl=null;
+const PDFJS='pdfjs/';
+const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});
+const cle=s=>norm(s).replace(/[^a-z0-9]/g,'');
+function lirePages(pages){
+  const F={};let mauvais=false;
+  pages.forEach(t=>{const ipp=t.match(/IPP\s*(\d+)/)?.[1];if(!ipp)return;const f=F[ipp]=F[ipp]||{ipp,l:[],tot:null};
+    f.date=f.date||t.match(/Date facture : ?(\d\d\/\d\d\/\d{4})/)?.[1].split('/').reverse().join('-');
+    const T=t.match(/Total Facture : ?(\d[\d ]*,\d\d)/);if(T)f.tot=r2((f.tot||0)+num(T[1]));
+    const L=[...t.matchAll(/(\d\d)\/(\d\d)\/(\d{4}) \((\d+)\) ([A-Z]{2,4}) ?(\d+(?:,\d+)?) (.*?) ?(\d[\d ]*,\d\d) ?€ (\d+) (\d[\d ]*,\d\d) ?€/g)];
+    if(L.length!==(t.match(/\d\d\/\d\d\/\d{4} \(\d/g)||[]).length)mauvais=true;
+    L.forEach(m=>f.l.push({d:m[3]+'-'+m[2]+'-'+m[1],n:+m[4],c:m[5],k:num(m[6]),s:m[7],pu:num(m[8]),q:+m[9],m:num(m[10])}))});
+  const fs=Object.values(F);fs.forEach(f=>{f.calc=r2(f.l.reduce((s,x)=>s+x.m,0));if(f.tot==null||Math.abs(f.calc-f.tot)>.005)mauvais=true});
+  return {fs,mauvais}
+}
+async function lirePdf(file){
+  if(!window.pdfjsLib){await script(PDFJS+'pdf.min.js');await script(PDFJS+'pdf.worker.min.js')}
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise,out=[];
+  for(let i=1;i<=doc.numPages;i++)out.push((await(await doc.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ').replace(/\s+/g,' '));
+  return lirePages(out)
+}
+const patIpp=(ipp,had)=>live('patients').find(p=>p.had===had&&String(p.dossier||'').replace(/^0+/,'')===ipp.replace(/^0+/,'')&&p.dossier);
+function ecarts(c){
+  const mois=[...new Set(c.fs.flatMap(f=>f.l.map(x=>x.d.slice(0,7))))],vus=new Set(),out=[];
+  c.fs.forEach(f=>{const p=patIpp(f.ipp,c.had),H={},M={};f.l.forEach(x=>{const h=H[x.d]=H[x.d]||{m:0,n:new Set(),t:[]};h.m=r2(h.m+x.m);h.n.add(x.n);h.t.push(x.c+' '+fk(x.k)+(x.q>1?' ×'+x.q:''))});
+    if(p){vus.add(p.id);live('visits').filter(v=>v.pat===p.id&&v.by===S.me&&mois.includes(v.date.slice(0,7))).forEach(v=>(M[v.date]=M[v.date]||[]).push(v))}
+    const e=p?[...new Set([...Object.keys(H),...Object.keys(M)])].sort().flatMap(d=>{const h=H[d],a=M[d],ma=a?somme(a):0;
+      if(!h)return[{d,t:'Absent du relevé',x:'Appli : '+a.map(v=>v.cot).join(' | '),e:-ma}];if(!a)return[{d,t:"Absent de l'appli",x:'HAD : '+h.t.join(' + '),e:h.m}];
+      return Math.abs(h.m-ma)>.005?[{d,t:'Montant différent',x:'HAD : '+h.t.join(' + ')+'. Appli : '+a.map(v=>v.cot).join(' | '),e:r2(h.m-ma)}]:[]}):[];
+    out.push({f,p,e})});
+  live('patients').filter(p=>p.had===c.had&&!vus.has(p.id)).forEach(p=>{const vs=live('visits').filter(v=>v.pat===p.id&&v.by===S.me&&mois.includes(v.date.slice(0,7)));if(vs.length)out.push({p,abs:1,e:[{d:'',t:'Patient absent du relevé',x:vs.length+' passage(s) dans l\'appli',e:-somme(vs)}]})});
+  return {out,mois}
+}
+function nouveautes(c){
+  const h=get('hads',c.had),L=c.fs.flatMap(f=>f.l).sort((a,b)=>a.d.localeCompare(b.d)),out=[],etat={},jours={},neufs={};
+  const voir=(q,nom,d,val,att)=>{const e=etat[q]=etat[q]||{};if(e.val===undefined)e.val=null;if((jours[q+d]??val)!==val)e.flou=1;jours[q+d]=val;const ref=att;if(Math.abs(ref-val)>.0001&&e.val!==val)out.push({q,du:d,val,nom,av:ref});else if(Math.abs(ref-val)<=.0001&&e.val!==null&&e.val!==val)out.push({q,du:d,val,nom,av:e.val});e.val=val};
+  L.forEach(x=>{const T=tarif(h,x.d);
+    if(x.c==='IFD')return voir('ifd','Déplacement IFD',x.d,x.pu,T.ifd);if(x.c==='DIM')return voir('dim','Dimanche / férié',x.d,x.pu,T.dim);
+    if(x.c!=='AMI'&&x.c!=='AIS'){if(!neufs[x.c]){neufs[x.c]=1;out.push({flou:1,nom:x.c+' : '+x.s})}return}
+    const a=(h.actes||[]).find(y=>cle(y.l)===cle(x.s)&&y.type===x.c.toLowerCase());
+    if(a)voir(a.id,a.l,x.d,x.k,T[a.id]??Number(a.val));else{const k=cle(x.s)+x.c;if(!neufs[k]){neufs[k]=1;out.push({neuf:{id:'p-'+k.slice(0,60),l:x.s,type:x.c.toLowerCase(),val:x.k},nom:x.s,code:x.c+' '+fk(x.k)})}}
+  });
+  [['AMI','ami','Valeur de l\'AMI',d=>tarif(h,d).ami??lettre(d,S.om)],['AIS','ais','Valeur de l\'AIS',d=>tarif(h,d).ais]].forEach(([c0,q,nom,ref])=>{const J={};L.filter(x=>x.c===c0&&x.k>0).forEach(x=>{if(!J[x.d]||x.k>J[x.d].k)J[x.d]=x});
+    Object.keys(J).sort().forEach(d=>{const x=J[d],a=ref(d);voir(q,nom,d,Math.abs(r2(x.k*a)-x.pu)<.005?a:r2(x.pu/x.k),a)})});
+  /* l'AMI national change de lui-même à ses dates : ce n'est pas une nouveauté */
+  return out.filter(o=>!(o.q&&!o.neuf&&Math.abs((o.q==='ami'?(tarif(h,o.du).ami??lettre(o.du,S.om)):tarif(h,o.du)[o.q]??Number((h.actes||[]).find(a=>a.id===o.q)?.val))-o.val)<.0001)).map(o=>etat[o.q]?.flou?{flou:1,nom:o.nom+' : plusieurs valeurs le même jour'}:o)
+}
+function rapport(c){
+  const {out,mois}=ecarts(c),tot=r2(c.fs.reduce((s,f)=>s+f.calc,0)),nb=out.reduce((s,o)=>s+o.e.length,0),inc=out.filter(o=>!o.p),signe=n=>(n>0?'+':'')+euro(n);
+  const N=nouveautes(c),sur=N.filter(x=>!x.flou);
+  const bloc=N.length?`<div class="calc" style="margin-bottom:12px"><h3>Cotations qui ne sont pas dans votre grille</h3>${N.map(x=>`<div><span>${esc(x.nom)}${x.du?' <span class="small">dès le '+fr(x.du)+'</span>':''}</span><b>${x.flou?'à vérifier':x.neuf?esc(x.code):fk(x.av)+' → '+fk(x.val)}</b></div>`).join('')}${sur.length&&!c.mauvais?'<button type="button" class="btn p" style="margin-top:8px" data-do="majgrille">Mettre ma grille à jour</button>':''}</div>`:'';
+  return `${bloc}${c.mauvais?'<p class="note">Certaines lignes n\'ont pas pu être lues, ou un total ne correspond pas à ses lignes. Vérifiez ce relevé à la main.</p>':''}<div class="calc"><div><span>${c.fs.length} patients · ${esc(mois.map(moisFr).join(', '))}</span><b>${euro(tot)}</b></div><div><span>${nb?nb+' écart'+(nb>1?'s':''):inc.length?'Rien à comparer pour '+inc.length+' patient(s)':'Aucun écart avec vos passages'}</span></div></div>
+  ${out.map(o=>`<div style="margin-top:14px"><div class="r"><h3>${o.p?esc(o.p.code):'IPP '+esc(o.f.ipp)}</h3><b>${o.f?euro(o.f.calc):''}</b></div>${!o.p?'<p class="small">Aucun patient avec cet IPP dans l\'appli.</p>':!o.e.length?'<p class="small">Conforme à vos passages.</p>':o.e.map(e=>`<div class="note" style="margin:6px 0 0"><div class="r"><b>${e.d?fr(e.d)+' · ':''}${e.t}</b><b>${signe(e.e)}</b></div>${esc(e.x)}</div>`).join('')}</div>`).join('')}
+  <div class="acts" style="margin-top:16px">${mois.length===1&&!c.mauvais?'<button type="button" class="btn p" data-do="validerpdf">Suivre le paiement de '+euro(tot)+'</button>':''}${out.some(o=>o.f&&(!o.p||o.e.some(e=>e.t==="Absent de l'appli")))&&!c.mauvais?'<button type="button" class="btn" data-do="reprendre">Ajouter les passages manquants à l\'appli</button>':''}</div>`
+}
+
+/* ---------- Échange entre appareils ---------- */
+const paquet=()=>JSON.stringify({app:'suivi-had',v:1,me:S.me,...Object.fromEntries(COLS.map(c=>[c,S[c].filter(x=>!x.ex)]))});
+function fusion(txt){const o=JSON.parse(txt);if(o.app!=='suivi-had')throw 0;o.slots=o.slots||[];let n=0;
+  const okd=/^\d{4}-\d\d-\d\d$/;
+  COLS.forEach(c=>{if(!Array.isArray(o[c]))throw 0;o[c].forEach(x=>{if(!x||typeof x.id!=='string'||x.del)return;if(c==='hads'&&(!Array.isArray(x.actes||[])||!Array.isArray(x.tarifs||[])||(x.tarifs||[]).some(y=>!okd.test(y.du))))throw 0;if(c==='visits'&&(!okd.test(x.date)||typeof x.time!=='string'||!x.p||!Array.isArray(x.p.actes)))throw 0;if(c==='patients'&&(!okd.test(x.debut)||typeof x.code!=='string'||!Array.isArray(x.jours)||!Array.isArray(x.actes)))throw 0;if(c==='slots'&&(!okd.test(x.date)||!KS.includes(x.k)||typeof x.pat!=='string'||!Array.isArray(x.plus)||!Array.isArray(x.moins)))throw 0;if(c==='patients'&&x.plans&&(!Array.isArray(x.plans)||x.plans.some(v=>!okd.test(v.du)||!Array.isArray(v.l)||v.l.some(l=>!Array.isArray(l.j)))))throw 0;if(c==='bills'&&(!okd.test(x.envoi)||typeof x.mois!=='string'))throw 0})});
+  COLS.forEach(c=>o[c].forEach(x=>{if(!x||typeof x.id!=='string')return;const i=S[c].findIndex(y=>y.id===x.id);if(i<0){S[c].push(x);if(!x.del)n++}else if((Number(x.u)||0)>(S[c][i].u||0)){S[c][i]=x;n++}}));
+  if(!get('nurses',S.me)||get('nurses',S.me).del)S.me=live('nurses').find(x=>x.id===o.me)?.id||live('nurses')[0]?.id||'';save();return n}
+function copier(t,msg,fin){const non=()=>ouvrir('texte',{t});try{navigator.clipboard.writeText(t).then(()=>{fin?.();toast(msg)},non)}catch(e){non()}}
+const tableau=r=>[['Date','Heure','Patient','IPP','Cotation','Montant (€)'],...r.vs.map(v=>{const p=get('patients',v.pat);return[fr(v.date),v.time,p?.code,p?.dossier||'',v.cot,fk((Number(v.total)||0).toFixed(2))]}),['','','','','Total',fk(r.total.toFixed(2))]];
+const csvc=x=>{let s=String(x??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+async function fichier(filename,data){try{await dl.save({filename,data});return true}catch(e){toast('Fichier non enregistré');return false}}
+
+/* ---------- Actions ---------- */
+function suite(){if(!live('nurses').length)ouvrir('ide');else if(!live('hads').length)ouvrir('had',{actes:[]});else ACT.patient()}
+const armer=(b,t,f)=>{if(b.dataset.ok)return f();const o=b.textContent;b.dataset.ok=1;b.textContent=t;setTimeout(()=>{delete b.dataset.ok;b.textContent=o},4000)};
+const rel=()=>releves().find(x=>x.k===ed.d.k);
+const ACT={
+  demarrer:suite,fermer,
+  veille(){jourAuto=false;jour=plus(jour,-1);render()},lendemain(){jourAuto=false;jour=plus(jour,1);render()},
+  finis(){montrerFinis=!montrerFinis;render()},
+  ide:id=>ouvrir('ide',get('nurses',id)),had:id=>ouvrir('had',get('hads',id)||{actes:[]}),
+  patient(id){if(!id&&(!live('nurses').length||!live('hads').length))return suite();ouvrir('patient',get('patients',id)||{code:'',had:live('hads')[0].id,debut:today(),fin:'',nb:1,jours:[0,1,2,3,4,5,6],actes:[],plans:[],km:'',zone:'P'})},
+  histo:id=>ouvrir('histo',get('patients',id)),
+  fiche:id=>ouvrir('patient',get('patients',id),{type:'plan',d:{pat:id}}),
+  plan(id){const p=get('patients',id),q=today()>p.debut?today():p.debut;lundi=plus(q,-js(q));ouvrir('plan',{pat:id});if(!plansDe(p).length)ACT.planactes(id)},
+  planactes(id){const p=get('patients',id),v=versionAu(p,today()>p.debut?today():p.debut),neuf=!v;let l=v?.l||[];
+    if(neuf){const vs=live('visits').filter(x=>x.pat===id&&x.p.actes.length).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)),j=vs.filter(x=>x.date===vs[0].date).sort((a,b)=>a.time.localeCompare(b.time)),aj=(x,k)=>[...new Set(x.p.actes)].forEach(a=>{const q=x.p.actes.filter(y=>y===a).length,e=l.find(z=>z.a===a&&z.q===q);e?e[k]=true:l.push({a,q,m:false,a2:false,s:false,[k]:true,f:1,j:[0,1,2,3,4,5,6],anc:p.debut})});if(j[0])aj(j[0],'m');if(j.length>2)aj(j[1],'a2');if(j.length>1)aj(j[j.length-1],'s')}
+    ouvrir('planactes',{pat:id,had:p.had,du:neuf||today()<p.debut?p.debut:today(),neuf,repris:neuf&&l.length>0,l,actes:[]},{type:'plan',d:{pat:id}})},
+  rmligne(_,b){ed.d.l.splice(+b.dataset.i,1);keep();W.planactes.live()},
+  creneau(id,b){const p=get('patients',id),x=slotDe(id,b.dataset.d,b.dataset.k);ouvrir('creneau',{pat:id,had:p.had,date:b.dataset.d,k:b.dataset.k,by:x?.by||'',moins:x?.moins||[],actes:x?.plus||[],annule:!!x?.annule,note:x?.note||'',jusque:b.dataset.d},ed?.type==='plan'?{type:'plan',d:ed.d}:undefined)},
+  cel(_,b){const id=ed.d.pat,p=get('patients',id),{d,k}=b.dataset;if(!pinceau)return ACT.creneau(id,b);if(!attendu(p,d,k).actes.length)return toast('Aucun soin prévu sur ce créneau');putSlot(id,d,k,{by:slotDe(id,d,k)?.by===pinceau?'':pinceau});redessiner()},
+  sem(_,b){lundi=plus(lundi,+b.dataset.i);redessiner()},
+  copsem(){const id=ed.d.pat,p=get('patients',id);let n=0;for(let i=0;i<7;i++)KS.forEach(k=>{const d=plus(lundi,i),a=slotDe(id,plus(d,-7),k)?.by;if(a&&nomIde(a)&&attendu(p,d,k).actes.length){putSlot(id,d,k,{by:a});n++}});redessiner();toast(n?n+' passages attribués':'Rien à reprendre la semaine précédente')},
+  periode(){const id=ed.d.pat,p=get('patients',id),by=$('#ri').value,k0=$('#rk').value,a=$('#rd').value,z=$('#rf').value;if(!a||!z||z<a)return toast('Vérifiez les dates');if(ecart(a,z)>184)return toast('Six mois au plus à la fois');let n=0;for(let d=a;d<=z;d=plus(d,1))KS.forEach(k=>{if((!k0||k===k0)&&attendu(p,d,k).actes.length){putSlot(id,d,k,{by});n++}});redessiner();toast(n+' passages attribués à '+nomIde(by))},
+  noter(id,b){const p=get('patients',id),k=b.dataset.k,pr=attendu(p,jour,k).by,qui=nomIde(pr)?pr:S.me;if(!nomIde(qui))return ACT.passage(id,b);const t=new Date(),time=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),q={...prep(p,attendu(p,jour,k).actes),sl:k},r=calc({...q,date:jour,time},get('hads',p.had));put('visits',{ex:p.ex,pat:id,date:jour,time,by:qui,note:'',man:null,cot:r.cot,total:r.total,p:q});render();toast('Passage noté pour '+nomIde(qui)+'. Touchez-le pour le corriger.')},
+  passage(id,b){const p=get('patients',id),t=new Date(),k=b?.dataset.k;ouvrir('passage',{pat:id,ex:p.ex,date:jour,time:String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),by:k&&nomIde(attendu(p,jour,k).by)?attendu(p,jour,k).by:S.me,sl:k,actes:k?attendu(p,jour,k).actes:[],dom:true,ifd:true,pal:!!p.pal,kid:!!p.kid,nuit:false,dim:get('hads',p.had)?.mode==='grille'&&(dimanche(jour)||ferie(jour)),bsi:'',km:p.km,zone:p.zone,note:'',man:''})},
+  pareil(id){const p=get('patients',id),v=dernier(p);if(!v||!S.me)return ACT.passage(id);const t=new Date(),time=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),q=repris(p,v),r=calc({...q,date:jour,time},get('hads',p.had));put('visits',{ex:p.ex,pat:id,date:jour,time,by:S.me,note:'',man:null,cot:r.cot,total:r.total,p:q});render();toast('Passage noté. Touchez-le pour le corriger.')},
+  addtarif(){const du=$('#td').value,q=$('#tq').value,val=num($('#tv').value);if(!du||val==null||val<0)return toast('Indiquez la date et la nouvelle valeur');ed.d.tarifs=[...(ed.d.tarifs||[]).filter(x=>!(x.du===du&&x.q===q)),{du,q,val}];$('#tv').value='';keep();W.had.live()},
+  rmtarif(_,b){ed.d.tarifs.splice(+b.dataset.i,1);keep();W.had.live()},
+  majgrille(){const h=JSON.parse(JSON.stringify(get('hads',ctl.had))),N=nouveautes(ctl);N.forEach(x=>{if(x.flou)return;if(x.neuf)(h.actes=h.actes||[]).push(x.neuf);else h.tarifs=[...(h.tarifs||[]).filter(y=>!(y.du===x.du&&y.q===x.q)),{du:x.du,q:x.q,val:x.val}]});put('hads',h);const n=recalc(h);dessiner();toast('Grille à jour'+(n?', '+n+' passage(s) recalculé(s)':''))},
+  propoui(id,b){const h=JSON.parse(JSON.stringify(get('hads',id))),p=PROPS.find(x=>x.id===b.dataset.p);p.changements.filter(c=>concerne(h,c)).forEach(c=>{let q=c.q;if(c.nouveau){q=c.nouveau.id;(h.actes=h.actes||[]).push({id:q,l:c.nouveau.l,type:c.nouveau.type,val:c.val,p:p.id});return}h.tarifs=[...(h.tarifs||[]).filter(x=>!(x.du===c.du&&x.q===q)),{du:c.du,q,val:c.val,p:p.id}]});h.props={...h.props,[p.id]:'oui'};put('hads',h);const n=recalc(h);render();toast('Validé'+(n?', '+n+' passage(s) recalculé(s)':''))},
+  propnon(id,b){const h=get('hads',id);put('hads',{...h,props:{...h.props,[b.dataset.p]:'non'}});render();toast('Noté. Vous pouvez y revenir dans Réglages.')},
+  proprevoir(id,b){const h=JSON.parse(JSON.stringify(get('hads',id))),p=b.dataset.p;h.tarifs=(h.tarifs||[]).filter(x=>x.p!==p);h.actes=(h.actes||[]).filter(a=>a.p!==p||live('visits').some(v=>hadOf(v)===id&&v.p.actes.includes(a.id)));delete h.props[p];put('hads',h);recalc(h);render()},
+  editer(id){const v=get('visits',id);ouvrir('passage',{...v.p,id:v.id,ex:v.ex,pat:v.pat,date:v.date,time:v.time,by:v.by,note:v.note,man:v.man==null?'':fk(v.man)})},
+  addacte(id){ed.d.actes.push(id);$('#q').value='';$('#res').hidden=true;keep();W[ed.type].live()},
+  rmacte(id){ed.d.actes.splice(ed.d.actes.lastIndexOf(id),1);keep();W[ed.type].live()},
+  addperso(){const l=$('#pl').value.trim(),type=$('#pt').value,val=num($('#pv').value);if(!l)return toast("Nommez l'acte");if(type!=='hc'&&!(val>0))return toast('Indiquez sa valeur');(ed.d.actes=ed.d.actes||[]).push({id:'x'+uid(),l,type,val:val||0,plein:$('#pp').checked});$('#pl').value=$('#pv').value='';$('#pp').checked=false;keep();W.had.live()},
+  rmperso(_,b){ed.d.actes.splice(+b.dataset.i,1);keep();W.had.live()},
+  supprimer(_,b){const c={ide:'nurses',had:'hads',patient:'patients',passage:'visits'}[ed.type],id=ed.d.id;
+    if(c==='nurses'&&(live('visits').some(v=>v.by===id)||live('slots').some(x=>x.by===id&&x.date>=today()))||c==='hads'&&live('patients').some(p=>p.had===id)||c==='patients'&&live('visits').some(v=>v.pat===id))return toast(c==='patients'?'Des passages existent : indiquez plutôt une date de fin':'Encore utilisé, suppression impossible');
+    armer(b,'Confirmer',()=>{put(c,{...get(c,id),del:true});if(id===S.me)S.me=live('nurses')[0]?.id||'';save();fermer();toast('Supprimé')})},
+  releve:id=>ouvrir('releve',{k:id}),
+  envoye(){const r=rel(),d=$('#pe').value;if(!d)return toast("Indiquez la date du relevé");put('bills',{mois:r.mois,had:r.had,by:r.by,total:r.total,envoi:d,paye:[],ex:r.vs.some(v=>v.ex)||undefined});dessiner();toast('Relevé validé')},
+  annuler(_,b){armer(b,'Confirmer : les paiements notés seront perdus',()=>{put('bills',{...rel().b,del:true});dessiner()})},
+  paye(){const r=rel(),m=num($('#pm').value),d=$('#pd').value;if(!(m>0)||!d)return toast('Vérifiez le montant et la date');put('bills',{...r.b,paye:[...(r.b.paye||[]),{d,m}]});dessiner();toast('Paiement enregistré')},
+  rmpaye(_,b){const r=rel();put('bills',{...r.b,paye:r.b.paye.filter((_,i)=>i!==+b.dataset.i)});dessiner()},
+  dracenie(){const a=ed.d.actes||[];ed.d.actes=[...a.filter(x=>!DRAC.some(y=>y.id===x.id)),...JSON.parse(JSON.stringify(DRAC))];ed.d.mode='grille';if(!ed.d.nom?.trim())ed.d.nom='HAD de la Dracénie';dessiner();toast('21 actes repris')},
+  controle(){if(!live('nurses').length||!live('hads').length)return suite();ctl=null;ouvrir('controle',{had:live('hads')[0].id})},
+  validerpdf(){const mois=ecarts(ctl).mois[0],b=live('bills').find(x=>x.mois===mois&&x.had===ctl.had&&x.by===S.me),total=r2(ctl.fs.reduce((s,f)=>s+f.calc,0));put('bills',{...(b||{paye:[]}),mois,had:ctl.had,by:S.me,total,had2:true,envoi:ctl.fs.map(f=>f.date).filter(Boolean).sort().pop()||today()});location.hash='releves';fermer();toast('Relevé enregistré')},
+  reprendre(){const h=get('hads',ctl.had);let n=0;ctl.fs.forEach(f=>{let p=patIpp(f.ipp,h.id);const ds=f.l.map(x=>x.d).sort();
+      if(!p)p=put('patients',{code:'IPP '+f.ipp,dossier:f.ipp,had:h.id,debut:ds[0],fin:'',nb:1,jours:[0,1,2,3,4,5,6],actes:[],km:'',zone:'P'});
+      const deja=new Set(live('visits').filter(v=>v.pat===p.id&&v.by===S.me).map(v=>v.date)),G={};f.l.forEach(x=>{if(!deja.has(x.d))(G[x.d+'|'+x.n]=G[x.d+'|'+x.n]||[]).push(x)});
+      Object.entries(G).forEach(([k,l])=>{const date=k.split('|')[0],P=perso(h,date),actes=[],rate=[];l.forEach(x=>{if(/^(DIM|IFD)$/.test(x.c))return;const a=P.find(y=>cle(y.l)===cle(x.s));if(a)for(let i=0;i<x.q;i++)actes.push(a.id);else rate.push(x.s)});
+        const v={actes,dom:true,ifd:l.some(x=>x.c==='IFD'),dim:l.some(x=>x.c==='DIM'),nuit:false,pal:false,kid:false,bsi:'',km:'',zone:'P'},c=calc({...v,date,time:''},h),m=r2(l.reduce((s,x)=>s+x.m,0)),ok=Math.abs(c.total-m)<.005;
+        put('visits',{pat:p.id,date,time:'',by:S.me,note:rate.length?'Non reconnu : '+rate.join(', '):'',man:ok?null:m,cot:c.cot,total:m,p:v});n++})});
+    dessiner();toast(n+' passages ajoutés')},
+  copreleve(){const r=rel();copier('Relevé '+moisFr(r.mois)+' · '+get('nurses',r.by)?.nom+' · '+get('hads',r.had)?.nom+'\n'+tableau(r).map(l=>l.join('\t')).join('\n'),'Relevé copié : collez-le dans un e-mail ou un tableur')},
+  csvreleve(){const r=rel();fichier('releve-had-'+r.mois+'.csv','\ufeff'+tableau(r).map(l=>l.map(csvc).join(';')).join('\r\n'))},
+  copier(){copier(paquet(),'Sauvegarde copiée',()=>{S.saved=Date.now();save();render()})},
+  async fichier(){if(await fichier('sauvegarde-suivi-had-'+today()+'.json',paquet())){S.saved=Date.now();save();render()}},
+  recevoir:()=>ouvrir('recevoir'),
+  async choisir(){let h;try{h=await window.showDirectoryPicker({id:'suivi-had',mode:'readwrite',startIn:'documents'})}catch(e){if(e.name!=='AbortError')toast("Ce dossier n'est pas accepté par Chrome : créez-en un nouveau");return}
+    mac=surDossier(h);try{await coffre('readwrite',s=>s.put(h,'dossier'))}catch(e){}await demarrerAuto(true);if(auto==='ok'&&!autoErr)toast('Sauvegarde automatique activée')},
+  async activer(){if(mac.h){try{if(await mac.h.requestPermission({mode:'readwrite'})==='granted')return demarrerAuto()}catch(e){}return toast("L'accès n'a pas été autorisé")}try{const s=await mac.permissions.request(['full-access']);if(s['full-access']==='granted')return demarrerAuto();auto=s['full-access']}catch(e){toast("L'autorisation n'a pas pu être demandée. Réessayez.")}render()},
+  async autoriser(){try{await mac.permissions.manage()}catch(e){}const s=await mac.permissions.state('full-access').catch(()=>'denied');if(s==='granted')return demarrerAuto();auto=s;render()},
+  installer(){inst.request().then(s=>{if(s==='installed'){auto='install-installed';render()}else if(s!=='cancelled')toast("L'installation n'a pas abouti")}).catch(()=>toast("L'installation n'a pas abouti"))},
+  dossier(){mac.shell.showItemInFolder(FIC).catch(()=>toast("Le dossier « Suivi HAD » est dans votre dossier de départ"))},
+  effacer(_,b){armer(b,'Confirmer : tout effacer sur cet appareil',()=>{S={me:'',om:S.om,saved:0,nurses:[],hads:[],patients:[],visits:[],bills:[],slots:[]};save();clearTimeout(ecrT);ecrire(true);location.hash='jour';render()})},
+  exemple(){const x={ex:1},n=put('nurses',{...x,nom:'Infirmière A'}),m=put('nurses',{...x,nom:'Infirmière B'}),h=put('hads',{...x,nom:'HAD Exemple',actes:[{id:'xtoil',l:'Toilette (tarif d\'exemple)',type:'eur',val:12}]});S.me=n.id;
+    const mk=(code,actes,nb,o)=>put('patients',{...x,code,had:h.id,debut:plus(today(),-45),fin:'',nb,jours:[0,1,2,3,4,5,6],actes,km:'',zone:'P',...o});
+    const P=[mk('P01',['pl1'],1,{}),mk('P02',['escarre','sc'],1,{km:'6'}),mk('P03',['xtoil','sc'],2,{pal:true})];
+    for(let i=45;i>=0;i--)P.forEach((p,j)=>{if(i===0&&j)return;for(let k=0;k<p.nb;k++){const v={actes:p.actes,dom:true,ifd:true,pal:!!p.pal,kid:false,nuit:false,dim:false,bsi:'',km:p.km,zone:'P'},date=plus(today(),-i),time=k?'18:10':['08:15','09:30','10:40'][j],r=calc({...v,date,time},h);S.visits.push({...x,id:uid(),u:Date.now(),pat:p.id,date,time,by:i%4===3?m.id:n.id,note:'',man:null,cot:r.cot,total:r.total,p:v})}});
+    P.forEach((p,j)=>{for(let i=0;i<14;i++)KS.forEach(k=>{const d=plus(today(),i);if(attendu(p,d,k).actes.length&&!(i===6&&j))putSlot(p.id,d,k,{by:i%4===3?m.id:n.id})})});putSlot(P[1].id,today(),'m',{plus:['d-x','prel'].slice(1)});
+    save();render()},
+  finexemple(){COLS.forEach(c=>S[c]=S[c].filter(x=>!x.ex));if(!get('nurses',S.me))S.me=live('nurses')[0]?.id||'';save();render();toast('Exemple effacé')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)ACT[b.dataset.do](b.dataset.id,b)});
+$('#main').addEventListener('change',e=>{const t=e.target;if(t.id==='jour'&&t.value){jour=t.value;jourAuto=jour===today();render()}if(t.name==='moi'){S.moi=!!t.value;save();render()}if(t.id==='me'){S.me=t.value;save();render()}if(t.id==='om'){S.om=t.value==='1';save();render()}});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open)render()});
+render();
+if(ed&&W[ed.type])try{dessiner()}catch(e){fermer()}
+const chargerProps=()=>fetch('propositions.json',{cache:'no-store'}).then(x=>x.ok?x.json():[]).then(l=>{if(!Array.isArray(l))return;const n=l.filter(propOk);if(JSON.stringify(n)!==JSON.stringify(PROPS)){PROPS=n;if(!$('#dlg').open)render()}}).catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+try{const k='suivi-had-version',v=localStorage.getItem(k);if(v!==VERSION[0]){localStorage.setItem(k,VERSION[0]);if(live('patients').length)toast('Suivi HAD mis à jour : '+VERSION[1])}}catch(e){}
+initMac();
+chargerProps();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chargerProps()});
+if(!window.claude){
+  dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}};
+  /* Mises à jour : la page se recharge dès qu'une nouvelle version est en ligne et qu'aucune saisie n'est ouverte */
+  const neuve=()=>fetch('version.json',{cache:'no-store'}).then(x=>x.json()).then(v=>{if(v.version&&v.version!==VERSION[0]&&!$('#dlg').open&&!ecrBusy&&sessionStorage.getItem('maj')!==v.version){sessionStorage.setItem('maj',v.version);location.reload()}}).catch(()=>{});
+  neuve();setInterval(neuve,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)neuve()});
+  navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}
+window.claude?.use?.('downloads').then(d=>{if(d){dl=d;if(!$('#dlg').open)render()}}).catch(()=>{});
+}
+</script>
+</body>
+</html>
