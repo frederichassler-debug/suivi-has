@@ -322,7 +322,7 @@ function compute(p,dom,cfg){
 
 /* ---------- Données : tout reste dans ce navigateur ---------- */
 /* À changer à chaque mise à jour : date et heure, puis une phrase pour Catherine */
-const VERSION=['29/12/2026, 20 h 45','Première version installée sur le Mac.'];
+const VERSION=['29/12/2026, 21 h 05','Le relevé PDF crée les patients avec leur nom.'];
 const KEY='suivi-had-v1',EDK='suivi-had-saisie';
 const COLS=['nurses','hads','patients','visits','bills','slots'];
 let S={me:'',om:false,saved:0,nurses:[],hads:[],patients:[],visits:[],bills:[],slots:[]},ed=null,memOnly=false;
@@ -541,7 +541,7 @@ releve:{t:'Relevé',b(){const r=releves().find(x=>x.k===ed.d.k);if(!r)return'<p>
     ${Object.entries(by).map(([p,l])=>`<div><div class="r"><h3>${esc(get('patients',p)?.code)}${get('patients',p)?.dossier?' · '+esc(get('patients',p).dossier):''}</h3><b>${euro(somme(l))}</b></div>${l.map(v=>`<p class="small">${fr(v.date)}</p>${ligne(v)}`).join('')}</div>`).join('')}`},lire:1},
 recevoir:{t:'Restaurer une sauvegarde',b:()=>`<p>Collez le texte de la sauvegarde ou choisissez son fichier. Elle complète ce qui est déjà là : la saisie la plus récente est gardée, rien n'est compté deux fois.</p><label class="lb">Sauvegarde copiée<textarea id="txt" rows="6"></textarea></label><label class="lb">ou un fichier enregistré<input type="file" id="file" accept=".json,.txt,application/json,text/plain"></label>`,okt:'Restaurer',
   ok(){try{const n=fusion($('#txt').value);return{msg:n+' élément(s) restauré(s)'}}catch(e){return'Ce texte ne vient pas de Suivi HAD, ou il est incomplet.'}}},
-controle:{t:'Contrôler un relevé',b(){const c=ctl;return `<p>Choisissez le relevé PDF de l'HAD. Il est lu sur cet appareil, sans être envoyé ni conservé. L'appli le compare aux passages de ${esc(get('nurses',S.me)?.nom||'cet appareil')}, patient par patient grâce au numéro IPP.</p><div class="fs"><label>Relevé PDF<input type="file" id="pdf" accept=".pdf,application/pdf"></label>${Sel('had','HAD',lesHads())}</div><div id="cr">${c?rapport(c):''}</div>`},lire:1},
+controle:{t:'Contrôler un relevé',b(){const c=ctl;return `<p>Choisissez le relevé PDF de l'HAD. Il est lu sur ce Mac, sans être envoyé. Vous pourrez ensuite créer les patients et leurs passages d'après ce relevé. L'appli le compare aux passages de ${esc(get('nurses',S.me)?.nom||'cet appareil')}, patient par patient grâce au numéro IPP.</p><div class="fs"><label>Relevé PDF<input type="file" id="pdf" accept=".pdf,application/pdf"></label>${Sel('had','HAD',lesHads())}</div><div id="cr">${c?rapport(c):''}</div>`},lire:1},
 texte:{t:'Copier à la main',b:()=>`<p>La copie automatique est bloquée ici. Sélectionnez tout le texte, puis copiez-le.</p><label class="lb">Texte<textarea rows="12" readonly>${esc(ed.d.t)}</textarea></label>`,lire:1}
 };
 function recalc(d){const env=new Set(live('bills').map(b=>[b.mois,b.had,b.by].join('|')));let n=0;
@@ -560,6 +560,7 @@ const QUOI=h=>[['ami','Valeur de l\'AMI (€)'],['ais','Valeur de l\'AIS (€)']
 const DEF=['d-clin','d-flacon','d-dextro','d-ivc','d-adm','d-perfc','d-perfk','d-sc','d-prel','d-pstom','d-bandes','d-toil'];
 function frequents(h,pat,ds){const c={};DEF.forEach((id,i)=>c[id]=(12-i)/100);live('visits').forEach(v=>{if(hadOf(v)===h?.id)new Set(v.p.actes).forEach(a=>c[a]=(c[a]||0)+(v.pat===pat?1000:1))});const L=liste(h,ds);return Object.keys(c).sort((a,b)=>c[b]-c[a]).map(id=>L.find(a=>a.id===id)).filter(Boolean).slice(0,12)}
 const dernier=p=>{const l=live('visits').filter(v=>v.pat===p.id&&v.p.actes.length&&v.date<=jour),rg=l.filter(v=>v.date===jour).length,a=l.filter(v=>v.date<jour).sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time));if(!a.length)return null;const j=a.filter(v=>v.date===a[0].date).sort((x,y)=>x.time.localeCompare(y.time));return j[rg]||j[j.length-1]};
+const heureDe=k=>{if(jour!==today()&&k)return{m:'08:00',a:'14:00',s:'18:00'}[k];const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
 const prep=(p,actes)=>repris(p,{p:{actes}});
 const repris=(p,v)=>({actes:[...v.p.actes],dom:true,ifd:v.p.ifd!==false,pal:!!p.pal,kid:!!p.kid,nuit:false,dim:get('hads',p.had)?.mode==='grille'&&(dimanche(jour)||ferie(jour)),bsi:'',km:p.km,zone:p.zone});
 function selR(){const h=get('hads',ed.type==='passage'?hadOf(ed.d):ed.d.had),L=liste(h,ed.d.date);$('#sel').innerHTML=[...new Set(ed.d.actes)].map(id=>{const a=L.find(x=>x.id===id),q=ed.d.actes.filter(x=>x===id).length;return `<div class="li"><span>${esc(a?a.l:'Soin absent de cette HAD')}</span><b>${a?codeOf(a):''}${q>1?' ×'+q:''}</b><button type="button" data-do="rmacte" data-id="${esc(id)}" aria-label="Retirer un">−</button><button type="button" data-do="addacte" data-id="${esc(id)}" aria-label="Ajouter un">+</button></div>`}).join('')||'<p class="small">Aucun soin.</p>';const q=$('#tuiles');if(q)q.innerHTML=frequents(h,ed.d.pat||ed.d.id,ed.d.date).map(a=>{const n=ed.d.actes.filter(x=>x===a.id).length;return `<button type="button" class="tu ${n?'on':''}" data-do="addacte" data-id="${esc(a.id)}"><span>${esc(a.l)}</span><b>${codeOf(a)}${n?' ×'+n:''}</b></button>`}).join('')}
@@ -592,6 +593,7 @@ const cle=s=>norm(s).replace(/[^a-z0-9]/g,'');
 function lirePages(pages){
   const F={};let mauvais=false;
   pages.forEach(t=>{const ipp=t.match(/IPP\s*(\d+)/)?.[1];if(!ipp)return;const f=F[ipp]=F[ipp]||{ipp,l:[],tot:null};
+    f.nom=f.nom||(t.match(/Patient\s*: ?(?:M\.|Mme|Mlle|Mr)? ?([^,:]{2,60}?),? n[ée]e? /)?.[1]||'').trim();
     f.date=f.date||t.match(/Date facture : ?(\d\d\/\d\d\/\d{4})/)?.[1].split('/').reverse().join('-');
     const T=t.match(/Total Facture : ?(\d[\d ]*,\d\d)/);if(T)f.tot=r2((f.tot||0)+num(T[1]));
     const L=[...t.matchAll(/(\d\d)\/(\d\d)\/(\d{4}) \((\d+)\) ([A-Z]{2,4}) ?(\d+(?:,\d+)?) (.*?) ?(\d[\d ]*,\d\d) ?€ (\d+) (\d[\d ]*,\d\d) ?€/g)];
@@ -606,10 +608,10 @@ async function lirePdf(file){
   for(let i=1;i<=doc.numPages;i++)out.push((await(await doc.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ').replace(/\s+/g,' '));
   return lirePages(out)
 }
-const patIpp=(ipp,had)=>live('patients').find(p=>p.had===had&&String(p.dossier||'').replace(/^0+/,'')===ipp.replace(/^0+/,'')&&p.dossier);
+const patIpp=(f,had)=>{const l=live('patients').filter(p=>p.had===had&&!p.ex);return l.find(p=>p.dossier&&String(p.dossier).replace(/\D/g,'').replace(/^0+/,'')===f.ipp.replace(/^0+/,''))||(f.nom&&l.find(p=>!p.dossier&&cle(p.code)===cle(f.nom)))};
 function ecarts(c){
   const mois=[...new Set(c.fs.flatMap(f=>f.l.map(x=>x.d.slice(0,7))))],vus=new Set(),out=[];
-  c.fs.forEach(f=>{const p=patIpp(f.ipp,c.had),H={},M={};f.l.forEach(x=>{const h=H[x.d]=H[x.d]||{m:0,n:new Set(),t:[]};h.m=r2(h.m+x.m);h.n.add(x.n);h.t.push(x.c+' '+fk(x.k)+(x.q>1?' ×'+x.q:''))});
+  c.fs.forEach(f=>{const p=patIpp(f,c.had),H={},M={};f.l.forEach(x=>{const h=H[x.d]=H[x.d]||{m:0,n:new Set(),t:[]};h.m=r2(h.m+x.m);h.n.add(x.n);h.t.push(x.c+' '+fk(x.k)+(x.q>1?' ×'+x.q:''))});
     if(p){vus.add(p.id);live('visits').filter(v=>v.pat===p.id&&v.by===S.me&&mois.includes(v.date.slice(0,7))).forEach(v=>(M[v.date]=M[v.date]||[]).push(v))}
     const e=p?[...new Set([...Object.keys(H),...Object.keys(M)])].sort().flatMap(d=>{const h=H[d],a=M[d],ma=a?somme(a):0;
       if(!h)return[{d,t:'Absent du relevé',x:'Appli : '+a.map(v=>v.cot).join(' | '),e:-ma}];if(!a)return[{d,t:"Absent de l'appli",x:'HAD : '+h.t.join(' + '),e:h.m}];
@@ -637,8 +639,8 @@ function rapport(c){
   const N=nouveautes(c),sur=N.filter(x=>!x.flou);
   const bloc=N.length?`<div class="calc" style="margin-bottom:12px"><h3>Cotations qui ne sont pas dans votre grille</h3>${N.map(x=>`<div><span>${esc(x.nom)}${x.du?' <span class="small">dès le '+fr(x.du)+'</span>':''}</span><b>${x.flou?'à vérifier':x.neuf?esc(x.code):fk(x.av)+' → '+fk(x.val)}</b></div>`).join('')}${sur.length&&!c.mauvais?'<button type="button" class="btn p" style="margin-top:8px" data-do="majgrille">Mettre ma grille à jour</button>':''}</div>`:'';
   return `${bloc}${c.mauvais?'<p class="note">Certaines lignes n\'ont pas pu être lues, ou un total ne correspond pas à ses lignes. Vérifiez ce relevé à la main.</p>':''}<div class="calc"><div><span>${c.fs.length} patients · ${esc(mois.map(moisFr).join(', '))}</span><b>${euro(tot)}</b></div><div><span>${nb?nb+' écart'+(nb>1?'s':''):inc.length?'Rien à comparer pour '+inc.length+' patient(s)':'Aucun écart avec vos passages'}</span></div></div>
-  ${out.map(o=>`<div style="margin-top:14px"><div class="r"><h3>${o.p?esc(o.p.code):'IPP '+esc(o.f.ipp)}</h3><b>${o.f?euro(o.f.calc):''}</b></div>${!o.p?'<p class="small">Aucun patient avec cet IPP dans l\'appli.</p>':!o.e.length?'<p class="small">Conforme à vos passages.</p>':o.e.map(e=>`<div class="note" style="margin:6px 0 0"><div class="r"><b>${e.d?fr(e.d)+' · ':''}${e.t}</b><b>${signe(e.e)}</b></div>${esc(e.x)}</div>`).join('')}</div>`).join('')}
-  <div class="acts" style="margin-top:16px">${mois.length===1&&!c.mauvais?'<button type="button" class="btn p" data-do="validerpdf">Suivre le paiement de '+euro(tot)+'</button>':''}${out.some(o=>o.f&&(!o.p||o.e.some(e=>e.t==="Absent de l'appli")))&&!c.mauvais?'<button type="button" class="btn" data-do="reprendre">Ajouter les passages manquants à l\'appli</button>':''}</div>`
+  ${out.map(o=>`<div style="margin-top:14px"><div class="r"><h3>${o.p?esc(o.p.code):esc(o.f.nom||'IPP '+o.f.ipp)}</h3><b>${o.f?euro(o.f.calc):''}</b></div>${!o.p?'<p class="small">Pas encore dans l\'appli.</p>':!o.e.length?'<p class="small">Conforme à vos passages.</p>':o.e.map(e=>`<div class="note" style="margin:6px 0 0"><div class="r"><b>${e.d?fr(e.d)+' · ':''}${e.t}</b><b>${signe(e.e)}</b></div>${esc(e.x)}</div>`).join('')}</div>`).join('')}
+  <div class="acts" style="margin-top:16px">${mois.length===1&&!c.mauvais?'<button type="button" class="btn p" data-do="validerpdf">Suivre le paiement de '+euro(tot)+'</button>':''}${out.some(o=>o.f&&(!o.p||o.e.some(e=>e.t==="Absent de l'appli")))&&!c.mauvais?'<button type="button" class="btn" data-do="reprendre">Importer les patients et passages manquants</button>':''}</div>`
 }
 
 /* ---------- Échange entre appareils ---------- */
@@ -675,8 +677,8 @@ const ACT={
   sem(_,b){lundi=plus(lundi,+b.dataset.i);redessiner()},
   copsem(){const id=ed.d.pat,p=get('patients',id);let n=0;for(let i=0;i<7;i++)KS.forEach(k=>{const d=plus(lundi,i),a=slotDe(id,plus(d,-7),k)?.by;if(a&&nomIde(a)&&attendu(p,d,k).actes.length){putSlot(id,d,k,{by:a});n++}});redessiner();toast(n?n+' passages attribués':'Rien à reprendre la semaine précédente')},
   periode(){const id=ed.d.pat,p=get('patients',id),by=$('#ri').value,k0=$('#rk').value,a=$('#rd').value,z=$('#rf').value;if(!a||!z||z<a)return toast('Vérifiez les dates');if(ecart(a,z)>184)return toast('Six mois au plus à la fois');let n=0;for(let d=a;d<=z;d=plus(d,1))KS.forEach(k=>{if((!k0||k===k0)&&attendu(p,d,k).actes.length){putSlot(id,d,k,{by});n++}});redessiner();toast(n+' passages attribués à '+nomIde(by))},
-  noter(id,b){const p=get('patients',id),k=b.dataset.k,pr=attendu(p,jour,k).by,qui=nomIde(pr)?pr:S.me;if(!nomIde(qui))return ACT.passage(id,b);const t=new Date(),time=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),q={...prep(p,attendu(p,jour,k).actes),sl:k},r=calc({...q,date:jour,time},get('hads',p.had));put('visits',{ex:p.ex,pat:id,date:jour,time,by:qui,note:'',man:null,cot:r.cot,total:r.total,p:q});render();toast('Passage noté pour '+nomIde(qui)+'. Touchez-le pour le corriger.')},
-  passage(id,b){const p=get('patients',id),t=new Date(),k=b?.dataset.k;ouvrir('passage',{pat:id,ex:p.ex,date:jour,time:String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),by:k&&nomIde(attendu(p,jour,k).by)?attendu(p,jour,k).by:S.me,sl:k,actes:k?attendu(p,jour,k).actes:[],dom:true,ifd:true,pal:!!p.pal,kid:!!p.kid,nuit:false,dim:get('hads',p.had)?.mode==='grille'&&(dimanche(jour)||ferie(jour)),bsi:'',km:p.km,zone:p.zone,note:'',man:''})},
+  noter(id,b){const p=get('patients',id),k=b.dataset.k,pr=attendu(p,jour,k).by,qui=nomIde(pr)?pr:S.me;if(!nomIde(qui))return ACT.passage(id,b);const time=heureDe(k),q={...prep(p,attendu(p,jour,k).actes),sl:k},r=calc({...q,date:jour,time},get('hads',p.had));put('visits',{ex:p.ex,pat:id,date:jour,time,by:qui,note:'',man:null,cot:r.cot,total:r.total,p:q});render();toast('Passage noté pour '+nomIde(qui)+'. Touchez-le pour le corriger.')},
+  passage(id,b){const p=get('patients',id),t=new Date(),k=b?.dataset.k;ouvrir('passage',{pat:id,ex:p.ex,date:jour,time:heureDe(k),by:k&&nomIde(attendu(p,jour,k).by)?attendu(p,jour,k).by:S.me,sl:k,actes:k?attendu(p,jour,k).actes:[],dom:true,ifd:true,pal:!!p.pal,kid:!!p.kid,nuit:false,dim:get('hads',p.had)?.mode==='grille'&&(dimanche(jour)||ferie(jour)),bsi:'',km:p.km,zone:p.zone,note:'',man:''})},
   pareil(id){const p=get('patients',id),v=dernier(p);if(!v||!S.me)return ACT.passage(id);const t=new Date(),time=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),q=repris(p,v),r=calc({...q,date:jour,time},get('hads',p.had));put('visits',{ex:p.ex,pat:id,date:jour,time,by:S.me,note:'',man:null,cot:r.cot,total:r.total,p:q});render();toast('Passage noté. Touchez-le pour le corriger.')},
   addtarif(){const du=$('#td').value,q=$('#tq').value,val=num($('#tv').value);if(!du||val==null||val<0)return toast('Indiquez la date et la nouvelle valeur');ed.d.tarifs=[...(ed.d.tarifs||[]).filter(x=>!(x.du===du&&x.q===q)),{du,q,val}];$('#tv').value='';keep();W.had.live()},
   rmtarif(_,b){ed.d.tarifs.splice(+b.dataset.i,1);keep();W.had.live()},
@@ -700,13 +702,13 @@ const ACT={
   dracenie(){const a=ed.d.actes||[];ed.d.actes=[...a.filter(x=>!DRAC.some(y=>y.id===x.id)),...JSON.parse(JSON.stringify(DRAC))];ed.d.mode='grille';if(!ed.d.nom?.trim())ed.d.nom='HAD de la Dracénie';dessiner();toast('21 actes repris')},
   controle(){if(!live('nurses').length||!live('hads').length)return suite();ctl=null;ouvrir('controle',{had:live('hads')[0].id})},
   validerpdf(){const mois=ecarts(ctl).mois[0],b=live('bills').find(x=>x.mois===mois&&x.had===ctl.had&&x.by===S.me),total=r2(ctl.fs.reduce((s,f)=>s+f.calc,0));put('bills',{...(b||{paye:[]}),mois,had:ctl.had,by:S.me,total,had2:true,envoi:ctl.fs.map(f=>f.date).filter(Boolean).sort().pop()||today()});location.hash='releves';fermer();toast('Relevé enregistré')},
-  reprendre(){const h=get('hads',ctl.had);let n=0;ctl.fs.forEach(f=>{let p=patIpp(f.ipp,h.id);const ds=f.l.map(x=>x.d).sort();
-      if(!p)p=put('patients',{code:'IPP '+f.ipp,dossier:f.ipp,had:h.id,debut:ds[0],fin:'',nb:1,jours:[0,1,2,3,4,5,6],actes:[],km:'',zone:'P'});
+  reprendre(){const h=get('hads',ctl.had);let n=0;ctl.fs.forEach(f=>{let p=patIpp(f,h.id);if(p&&(!p.dossier||f.nom&&p.code==='IPP '+f.ipp))p=put('patients',{...p,dossier:f.ipp,code:p.code==='IPP '+f.ipp?f.nom||p.code:p.code});const ds=f.l.map(x=>x.d).sort();
+      if(!p)p=put('patients',{code:f.nom||'IPP '+f.ipp,dossier:f.ipp,had:h.id,debut:ds[0],fin:'',nb:1,jours:[0,1,2,3,4,5,6],actes:[],km:'',zone:'P'});
       const deja=new Set(live('visits').filter(v=>v.pat===p.id&&v.by===S.me).map(v=>v.date)),G={};f.l.forEach(x=>{if(!deja.has(x.d))(G[x.d+'|'+x.n]=G[x.d+'|'+x.n]||[]).push(x)});
       Object.entries(G).forEach(([k,l])=>{const date=k.split('|')[0],P=perso(h,date),actes=[],rate=[];l.forEach(x=>{if(/^(DIM|IFD)$/.test(x.c))return;const a=P.find(y=>cle(y.l)===cle(x.s));if(a)for(let i=0;i<x.q;i++)actes.push(a.id);else rate.push(x.s)});
         const v={actes,dom:true,ifd:l.some(x=>x.c==='IFD'),dim:l.some(x=>x.c==='DIM'),nuit:false,pal:false,kid:false,bsi:'',km:'',zone:'P'},c=calc({...v,date,time:''},h),m=r2(l.reduce((s,x)=>s+x.m,0)),ok=Math.abs(c.total-m)<.005;
         put('visits',{pat:p.id,date,time:'',by:S.me,note:rate.length?'Non reconnu : '+rate.join(', '):'',man:ok?null:m,cot:c.cot,total:m,p:v});n++})});
-    dessiner();toast(n+' passages ajoutés')},
+    dessiner();toast(n+' passages importés')},
   copreleve(){const r=rel();copier('Relevé '+moisFr(r.mois)+' · '+get('nurses',r.by)?.nom+' · '+get('hads',r.had)?.nom+'\n'+tableau(r).map(l=>l.join('\t')).join('\n'),'Relevé copié : collez-le dans un e-mail ou un tableur')},
   csvreleve(){const r=rel();fichier('releve-had-'+r.mois+'.csv','\ufeff'+tableau(r).map(l=>l.map(csvc).join(';')).join('\r\n'))},
   copier(){copier(paquet(),'Sauvegarde copiée',()=>{S.saved=Date.now();save();render()})},
