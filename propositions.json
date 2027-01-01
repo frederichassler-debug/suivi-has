@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "id": "2027-01-bilan-annuel-plaie",
+    "titre": "Nouvel acte : bilan annuel de plaie à risque (AMI 3,48)",
+    "texte": "Une fois par patient sur 12 mois, à l'occasion d'un pansement courant, si la plaie risque de se compliquer ou de revenir. Le pansement est compris ; pas de cumul avec un forfait BSI, ni si un bilan de plaie complexe a été fait dans les 12 mois.",
+    "source": "https://www.ameli.fr/infirmier/actualites/avenant-11-les-nouvelles-mesures-entrant-en-vigueur-le-1er-janvier-2027",
+    "changements": [
+      {"nouveau": {"id": "n-bilan-annuel-plaie", "l": "Bilan annuel de plaie à risque (pansement compris)", "type": "ami"}, "du": "2027-01-01", "val": 3.48}
+    ]
+  },
+  {
+    "id": "2027-01-pansement-sans-ordonnance",
+    "titre": "Pansement de plaie non chirurgicale : facturable sans ordonnance",
+    "texte": "Depuis le 1er janvier 2027, la NGAP permet de facturer ce pansement (AMI 2,02, inchangé) avec ou sans prescription, sauf si la plaie vient d'un acte fait par l'infirmière. En HAD, suivez toujours les consignes de la HAD.",
+    "source": "https://www.ameli.fr/infirmier/actualites/avenant-11-les-nouvelles-mesures-entrant-en-vigueur-le-1er-janvier-2027",
+    "changements": []
+  }
+]
